@@ -143,6 +143,27 @@ func get_interact_target() -> Node2D:
 	return pick_nearest(_interact_zone.global_position, candidates)
 
 
+## Đặt nhân vật tới vị trí mới ngay lập tức (không nội suy, camera không trượt theo).
+func teleport(target: Vector2) -> void:
+	global_position = target
+	velocity = Vector2.ZERO
+	_previous_velocity = Vector2.ZERO
+	reset_physics_interpolation()
+	if is_node_ready():
+		_camera.reset_smoothing()
+
+
+## Giới hạn camera trong một vùng thế giới (thường là kích thước bản đồ).
+func set_camera_bounds(bounds: Rect2) -> void:
+	camera_limit_left = floori(bounds.position.x)
+	camera_limit_top = floori(bounds.position.y)
+	camera_limit_right = ceili(bounds.end.x)
+	camera_limit_bottom = ceili(bounds.end.y)
+	if is_node_ready():
+		_apply_camera_limits()
+		_camera.reset_smoothing()
+
+
 func _update_interact_zone() -> void:
 	_interact_zone.position = _body.position + facing * interact_distance
 

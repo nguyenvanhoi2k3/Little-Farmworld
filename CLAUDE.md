@@ -1,6 +1,6 @@
 # Little Farmworld (tên tạm)
 Game nông trại sinh tồn, làng quê Việt. Godot 4.7, GDScript.
-Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.1
+Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.2
 
 ## Quy ước
 - GDScript có kiểu cho mọi biến, tham số, giá trị trả về.
@@ -14,3 +14,5 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 ## Lệnh
 - Chạy: godot --path .
 - Test: godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+- Vẽ lại ảnh tileset tạm: godot --headless --path . -s scripts/tools/generate_riverbank_tiles.gd
+- Bản đồ bãi bồi: sửa data/maps/riverbank.txt, rồi trong editor chọn node Riverbank → bấm "Build map" → Ctrl+S.
