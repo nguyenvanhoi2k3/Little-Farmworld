@@ -1,11 +1,98 @@
-[gd_scene format=3]
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/placeholder/placeholder_shape.gd" id="2_shape"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(120, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(280, 48)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rock"]
+radius = 32.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_water"]
+size = Vector2(400, 150)
 
 [node name="Riverbank" type="Node2D"]
+
+[node name="Ground" type="ColorRect" parent="."]
+offset_left = -2000.0
+offset_top = -2000.0
+offset_right = 2000.0
+offset_bottom = 2000.0
+mouse_filter = 2
+color = Color(0.902, 0.827, 0.639, 1)
 
 [node name="TitleLabel" type="Label" parent="."]
 offset_left = 80.0
 offset_top = 80.0
 offset_right = 800.0
 offset_bottom = 140.0
+theme_override_colors/font_color = Color(0.361, 0.227, 0.118, 1)
 theme_override_font_sizes/font_size = 40
 text = "Little Farmworld – bước 1"
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="Crate" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(760, 360)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/Crate"]
+shape = SubResource("RectangleShape2D_crate")
+
+[node name="Visual" type="Node2D" parent="Obstacles/Crate"]
+script = ExtResource("2_shape")
+shape = 1
+size = Vector2(120, 80)
+fill_color = Color(0.69, 0.478, 0.271, 1)
+outline_color = Color(0.361, 0.227, 0.118, 1)
+
+[node name="Wall" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(420, 640)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/Wall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Visual" type="Node2D" parent="Obstacles/Wall"]
+script = ExtResource("2_shape")
+shape = 1
+size = Vector2(280, 48)
+fill_color = Color(0.612, 0.557, 0.478, 1)
+outline_color = Color(0.31, 0.275, 0.227, 1)
+
+[node name="Rock" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(1000, 560)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/Rock"]
+shape = SubResource("CircleShape2D_rock")
+
+[node name="Visual" type="Node2D" parent="Obstacles/Rock"]
+script = ExtResource("2_shape")
+size = Vector2(64, 64)
+fill_color = Color(0.557, 0.557, 0.557, 1)
+outline_color = Color(0.278, 0.278, 0.278, 1)
+
+[node name="Water" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(640, 880)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/Water"]
+shape = SubResource("RectangleShape2D_water")
+
+[node name="Visual" type="Node2D" parent="Obstacles/Water"]
+script = ExtResource("2_shape")
+shape = 1
+size = Vector2(400, 150)
+fill_color = Color(0.357, 0.643, 0.812, 1)
+outline_color = Color(0.18, 0.416, 0.557, 1)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(480, 420)
