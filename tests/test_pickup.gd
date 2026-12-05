@@ -85,3 +85,22 @@ func test_full_bag_does_not_pull_item() -> void:
 		pickup._physics_process(STEP)
 	assert_eq(pickup.global_position, start, "Túi đầy thì không hút")
 	assert_eq(Inventory.count(twig), 0)
+
+
+func test_dropped_item_waits_until_player_walks_away() -> void:
+	var pickup: Pickup = _make_resting_pickup(Vector2(500.0, 500.0))
+	pickup.require_player_to_leave()
+	_player.global_position = pickup.global_position + Vector2(10.0, 0.0)
+	for i: int in 60:
+		pickup._physics_process(STEP)
+	assert_false(pickup.is_queued_for_deletion(), "Đứng cạnh đồ vừa vứt thì không nhặt lại")
+	assert_true(pickup.is_waiting_for_player_to_leave())
+	_player.global_position = pickup.global_position + Vector2(pickup.magnet_radius * 2.0, 0.0)
+	pickup._physics_process(STEP)
+	assert_false(pickup.is_waiting_for_player_to_leave(), "Đi xa rồi thì hết chờ")
+	_player.global_position = pickup.global_position + Vector2(30.0, 0.0)
+	for i: int in 60:
+		pickup._physics_process(STEP)
+		if pickup.is_queued_for_deletion():
+			break
+	assert_true(pickup.is_queued_for_deletion(), "Quay lại gần thì nhặt bình thường")

@@ -12,5 +12,5 @@
 ## Khác
 
 - Mobile: nhãn gợi ý phím trên vật (InteractPrompt) đổi thành nút chạm được; ô phím thay bằng biểu tượng tay/dao.
-
 - Bộ gõ tiếng Việt (UniKey/EVKey, kiểu Telex) chặn phím khi chơi: bấm D liên tục thành "dd" → "đ", game không nhận phím D. Cần: thông báo nhắc người chơi tắt bộ gõ (chuyển sang E) khi vào game, và màn hình cài đặt cho đổi phím.
+- Túi đồ: kéo một ô đồ thả ra ngoài khung túi để vứt ra đất (hiện chỉ vứt qua menu chuột phải).

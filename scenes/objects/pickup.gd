@@ -49,6 +49,7 @@ var _bounces: int = 0
 var _age: float = 0.0
 var _magnet_speed: float = 0.0
 var _magnet_locked: bool = false
+var _waiting_for_player_to_leave: bool = false
 var _shadow_base_scale: Vector2 = Vector2.ONE
 
 @onready var _visual: Node2D = $Visual
@@ -103,6 +104,17 @@ func _physics_process(delta: float) -> void:
 		_update_magnet(delta)
 
 
+## Đồ người chơi vừa vứt: không hút về cho tới khi người chơi đi ra ngoài magnet_radius một lần.
+func require_player_to_leave() -> void:
+	_waiting_for_player_to_leave = true
+	_magnet_locked = false
+	_magnet_speed = 0.0
+
+
+func is_waiting_for_player_to_leave() -> bool:
+	return _waiting_for_player_to_leave
+
+
 func is_resting() -> bool:
 	return not _is_airborne() and _ground_velocity.is_zero_approx()
 
@@ -137,6 +149,10 @@ func _update_magnet(delta: float) -> void:
 		return
 	var target: Vector2 = player.global_position + player_target_offset
 	var distance: float = global_position.distance_to(target)
+	if _waiting_for_player_to_leave:
+		if distance > magnet_radius:
+			_waiting_for_player_to_leave = false
+		return
 	if distance <= collect_radius:
 		_try_collect(player)
 		return
@@ -162,8 +178,7 @@ func _try_collect(player: Node2D) -> void:
 		queue_free()
 		return
 	qty = leftover
-	_magnet_locked = false
-	_magnet_speed = 0.0
+	require_player_to_leave()
 	_refresh_visual()
 	if player.has_method(&"show_notice"):
 		player.call(&"show_notice", FULL_NOTICE)

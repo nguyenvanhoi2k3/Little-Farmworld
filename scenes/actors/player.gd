@@ -63,6 +63,12 @@ extends CharacterBody2D
 ## Tổng thời gian một động tác hái/chém (giây), nên ngắn hơn action_cooldown.
 @export var action_duration: float = 0.25
 
+@export_group("Drop")
+## Điểm thả đồ cách thân nhân vật theo hướng nhìn (pixel).
+@export var drop_distance: float = 20.0
+## Lực ném đồ khi vứt (0–1, nhân với Pickup.launch_speed).
+@export_range(0.1, 1.0, 0.05) var drop_strength: float = 0.8
+
 @export_group("Camera")
 @export var camera_limit_left: int = -10000000
 @export var camera_limit_top: int = -10000000
@@ -132,6 +138,7 @@ static func pick_nearest(origin: Vector2, candidates: Array[Node2D]) -> Node2D:
 func _ready() -> void:
 	EventBus.item_consumed.connect(play_eat_effect)
 	EventBus.screen_shake_requested.connect(start_screen_shake)
+	Inventory.item_dropped.connect(throw_dropped_item)
 	_body_base_position = _body.position
 	_pointer.rotation = facing.angle()
 	_update_interact_zone()
@@ -217,6 +224,16 @@ func get_harvest_target() -> ResourceNode:
 		if node != null and node.is_interactable():
 			candidates.append(node)
 	return pick_nearest(_interact_zone.global_position, candidates) as ResourceNode
+
+
+## Ném đồ vừa vứt khỏi túi ra trước mặt. Đồ không bị hút lại cho tới khi người chơi đi xa.
+func throw_dropped_item(item: ItemData, qty: int) -> Pickup:
+	if item == null or qty <= 0:
+		return null
+	var origin: Vector2 = global_position + facing * drop_distance
+	var pickup: Pickup = Pickup.spawn(item, qty, origin, facing * drop_strength)
+	pickup.require_player_to_leave()
+	return pickup
 
 
 ## Rung camera nhẹ: strength pixel, giảm dần trong duration giây.

@@ -181,3 +181,25 @@ func test_to_dict_from_dict_roundtrip() -> void:
 		assert_eq(restored.get_slot_qty(index), _inventory.get_slot_qty(index), "Ô %d cùng số lượng" % index)
 	assert_eq(restored.selected_hotbar_index, 4)
 	assert_eq(restored.to_dict(), data)
+
+
+func test_drop_from_slot_removes_and_emits() -> void:
+	var twig: ItemData = ItemDB.get_item(&"twig")
+	_inventory.set_slot(12, twig, 5)
+	watch_signals(_inventory)
+	assert_true(_inventory.drop_from_slot(12, 2))
+	assert_eq(_inventory.get_slot_qty(12), 3)
+	assert_signal_emitted_with_parameters(_inventory, "item_dropped", [twig, 2])
+	assert_true(_inventory.drop_from_slot(12, 3))
+	assert_true(_inventory.is_slot_empty(12))
+
+
+func test_drop_more_than_slot_has_fails() -> void:
+	var twig: ItemData = ItemDB.get_item(&"twig")
+	_inventory.set_slot(12, twig, 2)
+	watch_signals(_inventory)
+	assert_false(_inventory.drop_from_slot(12, 3))
+	assert_false(_inventory.drop_from_slot(12, 0))
+	assert_false(_inventory.drop_from_slot(25, 1), "Ô rỗng")
+	assert_eq(_inventory.get_slot_qty(12), 2)
+	assert_signal_not_emitted(_inventory, "item_dropped")

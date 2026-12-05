@@ -1,9 +1,15 @@
 class_name ItemActionMenu
 extends Control
-## Menu nhỏ thao tác với một ô đồ (mở bằng chuột phải): "Ăn", "Hủy"...
+## Menu nhỏ thao tác với một ô đồ (mở bằng chuột phải): "Ăn", "Vứt 1", "Vứt cả chồng", "Hủy"...
 ## Nghe EventBus.item_menu_requested. Bấm ra ngoài hoặc Esc để đóng.
+## Vứt công cụ (dao rựa…) phải xác nhận thêm một bước.
 
 const CANCEL_TEXT: String = "Hủy"
+const DROP_SINGLE_TEXT: String = "Vứt ra đất"
+const DROP_ONE_TEXT: String = "Vứt 1"
+const DROP_ALL_TEXT: String = "Vứt cả chồng (%d)"
+const CONFIRM_TITLE: String = "Vứt %s?"
+const CONFIRM_TEXT: String = "Vứt %s"
 
 ## Khoảng cách giữa menu và ô được bấm (pixel).
 @export var gap: float = 10.0
@@ -60,21 +66,17 @@ func open_for_slot(slot_index: int, anchor: Rect2) -> void:
 	var item: ItemData = Inventory.get_slot_item(slot_index)
 	if item == null:
 		return
-	var actions: Array[Dictionary] = _actions_for(item)
+	var actions: Array[Dictionary] = _actions_for(item, Inventory.get_slot_qty(slot_index))
 	if actions.is_empty():
 		return
 	_slot_index = slot_index
 	_item = item
 	_anchor = anchor
-	_title.text = item.display_name
-	_clear_buttons()
-	for action: Dictionary in actions:
-		_add_button(action["text"], action["callback"])
-	_add_button(CANCEL_TEXT, close)
-	visible = true
-	_place.call_deferred()
-	var first: Button = get_buttons()[0]
-	first.grab_focus.call_deferred()
+	_show(item.display_name, actions)
+
+
+func get_title() -> String:
+	return _title.text
 
 
 func close() -> void:
@@ -83,14 +85,59 @@ func close() -> void:
 	_item = null
 
 
-func _actions_for(item: ItemData) -> Array[Dictionary]:
+## focus_cancel: chọn sẵn nút "Hủy" (dùng cho bước xác nhận, tránh lỡ tay nhấn Enter).
+func _show(title: String, actions: Array[Dictionary], focus_cancel: bool = false) -> void:
+	_title.text = title
+	_clear_buttons()
+	for action: Dictionary in actions:
+		_add_button(action["text"], action["callback"])
+	_add_button(CANCEL_TEXT, close)
+	visible = true
+	_place.call_deferred()
+	_focus_button.call_deferred(focus_cancel)
+
+
+func _focus_button(last: bool) -> void:
+	var buttons: Array[Button] = get_buttons()
+	if not visible or buttons.is_empty():
+		return
+	var button: Button = buttons[buttons.size() - 1] if last else buttons[0]
+	if button.is_inside_tree():
+		button.grab_focus()
+
+
+func _actions_for(item: ItemData, qty: int) -> Array[Dictionary]:
 	var actions: Array[Dictionary] = []
 	if item.is_food():
-		actions.append({
-			"text": "Ăn  (%s)" % item.get_food_text(),
-			"callback": _eat,
-		})
+		actions.append(_action("Ăn  (%s)" % item.get_food_text(), _eat))
+	if qty > 1:
+		actions.append(_action(DROP_ONE_TEXT, _drop.bind(1)))
+		actions.append(_action(DROP_ALL_TEXT % qty, _drop.bind(qty)))
+	elif qty == 1:
+		actions.append(_action(DROP_SINGLE_TEXT, _drop.bind(1)))
 	return actions
+
+
+func _action(text: String, callback: Callable) -> Dictionary:
+	return {
+		"text": text,
+		"callback": callback,
+	}
+
+
+## Vứt qty món của ô đang mở. Công cụ thì hỏi xác nhận trước.
+func _drop(qty: int) -> void:
+	if _item != null and _item.category == ItemData.Category.TOOL:
+		var item_name: String = _item.display_name.to_lower()
+		_show(CONFIRM_TITLE % item_name, [_action(CONFIRM_TEXT % item_name, _confirm_drop.bind(qty))], true)
+		return
+	_confirm_drop(qty)
+
+
+func _confirm_drop(qty: int) -> void:
+	var slot_index: int = _slot_index
+	close()
+	Inventory.drop_from_slot(slot_index, qty)
 
 
 func _eat() -> void:

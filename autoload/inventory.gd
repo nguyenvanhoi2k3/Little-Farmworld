@@ -7,6 +7,8 @@ signal inventory_changed
 signal selected_changed(index: int)
 ## Túi đồ (UI) mở hoặc đóng. Khi mở, nhân vật không đi được.
 signal bag_toggled(is_open: bool)
+## Vừa vứt qty món item ra khỏi túi. Player nghe signal này để ném đồ ra đất.
+signal item_dropped(item: ItemData, qty: int)
 
 const SLOT_COUNT: int = 30
 const HOTBAR_SIZE: int = 10
@@ -156,6 +158,16 @@ func remove_from_slot(index: int, qty: int) -> bool:
 	if int(slot[KEY_QTY]) <= 0:
 		_slots[index] = {}
 	inventory_changed.emit()
+	return true
+
+
+## Vứt qty món ở ô index ra đất: trừ khỏi ô rồi phát item_dropped.
+## Trả false (và không đổi gì) nếu ô không đủ qty món.
+func drop_from_slot(index: int, qty: int) -> bool:
+	var item: ItemData = get_slot_item(index)
+	if item == null or not remove_from_slot(index, qty):
+		return false
+	item_dropped.emit(item, qty)
 	return true
 
 
