@@ -1,7 +1,8 @@
 class_name Pickup
 extends Node2D
 ## Vật phẩm rơi trên đất. Bay vòng cung theo hướng ném, nảy 1–2 lần rồi nằm yên.
-## Sau pickup_delay giây: người chơi lại gần thì bị hút vào và vào túi.
+## Sau pickup_delay giây: người chơi vào trong magnet_radius thì vật bám theo, bay thẳng tới
+## người chơi (nhanh dần, không vòng quanh) cho tới khi vào túi, kể cả khi người chơi đã đi xa.
 ## Túi đầy thì nằm lại trên đất và báo "Túi đầy".
 
 const SCENE_PATH: String = "res://scenes/objects/pickup.tscn"
@@ -24,7 +25,7 @@ const FULL_NOTICE: String = "Túi đầy"
 @export_group("Pickup")
 ## Thời gian sau khi rơi mới nhặt được (giây).
 @export var pickup_delay: float = 0.4
-## Người chơi trong bán kính này thì vật bị hút về (pixel).
+## Người chơi vào trong bán kính này thì vật bắt đầu bám theo (pixel).
 @export var magnet_radius: float = 80.0
 @export var magnet_acceleration: float = 2400.0
 @export var magnet_max_speed: float = 700.0
@@ -46,7 +47,8 @@ var _height: float = 0.0
 var _vertical_speed: float = 0.0
 var _bounces: int = 0
 var _age: float = 0.0
-var _magnet_velocity: Vector2 = Vector2.ZERO
+var _magnet_speed: float = 0.0
+var _magnet_locked: bool = false
 var _shadow_base_scale: Vector2 = Vector2.ONE
 
 @onready var _visual: Node2D = $Visual
@@ -138,16 +140,18 @@ func _update_magnet(delta: float) -> void:
 	if distance <= collect_radius:
 		_try_collect(player)
 		return
-	if distance > magnet_radius or not Inventory.can_add(item):
-		_magnet_velocity = Vector2.ZERO
-		return
-	var direction: Vector2 = global_position.direction_to(target)
-	_magnet_velocity = (_magnet_velocity + direction * magnet_acceleration * delta).limit_length(magnet_max_speed)
-	var step: Vector2 = _magnet_velocity * delta
-	if step.length() >= distance:
-		global_position = target
-	else:
-		global_position += step
+	if not _magnet_locked:
+		if distance > magnet_radius or not Inventory.can_add(item):
+			return
+		_magnet_locked = true
+	_magnet_speed = minf(_magnet_speed + magnet_acceleration * delta, magnet_max_speed)
+	global_position = global_position.move_toward(target, _magnet_speed * delta)
+	if global_position.distance_to(target) <= collect_radius:
+		_try_collect(player)
+
+
+func is_magnet_locked() -> bool:
+	return _magnet_locked
 
 
 func _try_collect(player: Node2D) -> void:
@@ -158,7 +162,8 @@ func _try_collect(player: Node2D) -> void:
 		queue_free()
 		return
 	qty = leftover
-	_magnet_velocity = Vector2.ZERO
+	_magnet_locked = false
+	_magnet_speed = 0.0
 	_refresh_visual()
 	if player.has_method(&"show_notice"):
 		player.call(&"show_notice", FULL_NOTICE)
