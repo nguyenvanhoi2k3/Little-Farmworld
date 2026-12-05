@@ -13,6 +13,18 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - Lúc kéo thả dùng con trỏ bàn tay nắm (art/placeholder/cursors/hand_grab.png, sinh bằng scripts/tools/generate_cursors.gd).
 - Chỉ làm đúng việc đang làm; ý tưởng mới ghi vào LATER.md.
 
+## Hiệu năng (bắt buộc)
+- Không được có giật, lag do game gây ra: giữ 60 FPS ổn định, kể cả máy yếu và mobile (renderer Compatibility).
+- Không cấp phát mỗi khung hình: không tạo node, Resource, StyleBox, Array/Dictionary mới trong _process, _physics_process, _draw; tạo sẵn rồi dùng lại.
+- Thứ sinh ra nhiều và liên tục (đồ rơi, mảnh vụn, chữ nổi…) dùng pool, không tạo rồi xóa liên tục.
+- _process/_physics_process chỉ bật khi đang có việc (set_process(false) khi đứng yên); queue_redraw chỉ khi hình thật sự đổi.
+- Không tìm node mỗi khung (get_node, get_first_node_in_group, find_children); lấy một lần rồi giữ tham chiếu.
+- Truy vấn vật lý, quét vùng, tìm đường: chạy theo sự kiện hoặc giãn nhịp, không chạy mỗi khung cho nhiều vật.
+- Tài nguyên dùng preload hoặc nạp trước lúc vào cảnh; không load() giữa lúc đang chơi.
+- Việc nặng (dựng map, lưu/nạp game, sinh hàng loạt) làm lúc chuyển cảnh hoặc chia nhỏ qua nhiều khung.
+- Hoạt ảnh bằng transform, modulate, tween hoặc shader; tránh đổi texture lớn hay dựng lại cây node.
+- Thêm thứ chạy liên tục hoặc số lượng lớn thì tự rà lại theo các ý trên trước khi báo xong; nghi ngờ thì đo bằng Profiler/Monitors của Godot.
+
 ## Signal
 - Signal của một hệ thống khai báo ngay trong autoload của hệ thống đó; nơi khác nghe trực tiếp (vd. GameClock.time_ticked).
 - EventBus chỉ dành cho signal không thuộc riêng hệ thống nào.
