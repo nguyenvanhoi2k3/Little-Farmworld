@@ -146,7 +146,10 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"use_item") and not Inventory.is_bag_open():
-		Inventory.consume_selected()
+		var item: ItemData = Inventory.get_selected_item()
+		if item != null and item.is_food():
+			var mouse_anchor: Rect2 = Rect2(get_viewport().get_mouse_position(), Vector2.ZERO)
+			EventBus.item_menu_requested.emit(Inventory.selected_hotbar_index, mouse_anchor)
 		get_viewport().set_input_as_handled()
 
 

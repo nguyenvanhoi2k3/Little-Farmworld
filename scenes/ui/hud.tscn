@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/placeholder/sky_icon.gd" id="2_sky"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hotbar.tscn" id="3_hotbar"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="4_inventory"]
+[ext_resource type="PackedScene" path="res://scenes/ui/item_action_menu.tscn" id="5_action_menu"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 16.0
@@ -111,3 +112,5 @@ text = "x10"
 [node name="Hotbar" parent="." instance=ExtResource("3_hotbar")]
 
 [node name="InventoryUI" parent="." instance=ExtResource("4_inventory")]
+
+[node name="ItemActionMenu" parent="." instance=ExtResource("5_action_menu")]
