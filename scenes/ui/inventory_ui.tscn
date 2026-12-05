@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/inventory_ui.gd" id="1_inventory"]
+[ext_resource type="Script" path="res://scripts/placeholder/close_button.gd" id="2_close"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 24.0
@@ -66,11 +67,25 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Slide/Panel/Content"]
+[node name="Header" type="HBoxContainer" parent="Slide/Panel/Content"]
 layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Slide/Panel/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
 theme_override_font_sizes/font_size = 28
 text = "Túi đồ"
+
+[node name="CloseButton" type="Button" parent="Slide/Panel/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Đóng (Tab / Esc)"
+focus_mode = 0
+script = ExtResource("2_close")
 
 [node name="BagGrid" type="GridContainer" parent="Slide/Panel/Content"]
 unique_name_in_owner = true

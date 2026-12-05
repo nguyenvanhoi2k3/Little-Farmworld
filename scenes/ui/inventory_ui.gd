@@ -2,6 +2,7 @@ class_name InventoryUI
 extends Control
 ## Màn hình túi đồ (phím Tab): lưới 20 ô túi và 10 ô hotbar bên dưới.
 ## Kéo thả để sắp xếp. Khi mở: dừng đồng hồ, nhân vật không đi được.
+## Đóng bằng Tab, Esc hoặc nút X ở góc phải.
 
 const SLOT_SCENE: PackedScene = preload("res://scenes/ui/item_slot.tscn")
 
@@ -15,6 +16,7 @@ var _open: bool = false
 @onready var _slide: Control = %Slide
 @onready var _bag_grid: GridContainer = %BagGrid
 @onready var _hotbar_row: GridContainer = %HotbarRow
+@onready var _close_button: Button = %CloseButton
 
 
 func _ready() -> void:
@@ -26,6 +28,7 @@ func _ready() -> void:
 		_slots.append(_create_slot(_hotbar_row, index, str((index + 1) % 10)))
 	Inventory.inventory_changed.connect(_refresh)
 	Inventory.selected_changed.connect(_on_selected_changed)
+	_close_button.pressed.connect(close)
 	_refresh()
 
 
