@@ -1,15 +1,16 @@
 class_name ItemActionMenu
 extends Control
-## Menu nhỏ thao tác với một ô đồ (mở bằng chuột phải): "Ăn", "Vứt 1", "Vứt cả chồng", "Hủy"...
+## Menu nhỏ thao tác với một ô đồ (mở bằng chuột phải): "Ăn", vứt đồ, "Hủy"...
+## Ô có nhiều món: một dòng nhập số lượng + nút "Vứt", và nút "Vứt tất cả".
 ## Nghe EventBus.item_menu_requested. Bấm ra ngoài hoặc Esc để đóng.
-## Vứt công cụ (dao rựa…) phải xác nhận thêm một bước.
 
 const CANCEL_TEXT: String = "Hủy"
 const DROP_SINGLE_TEXT: String = "Vứt ra đất"
-const DROP_ONE_TEXT: String = "Vứt 1"
-const DROP_ALL_TEXT: String = "Vứt cả chồng (%d)"
-const CONFIRM_TITLE: String = "Vứt %s?"
-const CONFIRM_TEXT: String = "Vứt %s"
+const DROP_AMOUNT_TEXT: String = "Vứt"
+const DROP_ALL_TEXT: String = "Vứt tất cả (%d)"
+const KEY_TEXT: String = "text"
+const KEY_CALLBACK: String = "callback"
+const KEY_AMOUNT_MAX: String = "amount_max"
 
 ## Khoảng cách giữa menu và ô được bấm (pixel).
 @export var gap: float = 10.0
@@ -19,11 +20,17 @@ const CONFIRM_TEXT: String = "Vứt %s"
 ## Chữ "+8 no, +5 thể lực" bay lên tại ô sau khi ăn.
 @export var float_text_color: Color = Color(0.6, 0.92, 0.5)
 @export var float_text_duration: float = 1.0
+## Độ rộng ô nhập số lượng vứt (pixel).
+@export var amount_box_width: float = 96.0
+@export var amount_background_color: Color = Color(0.12, 0.09, 0.07)
+@export var amount_border_color: Color = Color(0.55, 0.42, 0.27)
+@export var amount_focus_color: Color = Color(0.84, 0.66, 0.4)
 
 var _slot_index: int = -1
 var _item: ItemData
 var _anchor: Rect2 = Rect2()
 var _open_tween: Tween
+var _amount_box: SpinBox
 
 @onready var _blocker: Control = %Blocker
 @onready var _panel: PanelContainer = %Panel
@@ -53,13 +60,24 @@ func get_slot_index() -> int:
 	return _slot_index
 
 
-## Nút đang có trong menu (theo thứ tự), dùng cho test.
+func get_title() -> String:
+	return _title.text
+
+
+## Nút đang có trong menu (theo thứ tự, kể cả nút trong dòng nhập số lượng), dùng cho test.
 func get_buttons() -> Array[Button]:
 	var result: Array[Button] = []
-	for child: Node in _buttons.get_children():
-		if child is Button and not child.is_queued_for_deletion():
+	for child: Node in _buttons.find_children("*", "Button", true, false):
+		if not child.is_queued_for_deletion():
 			result.append(child as Button)
 	return result
+
+
+## Ô nhập số lượng vứt (null nếu ô chỉ có 1 món).
+func get_amount_box() -> SpinBox:
+	if _amount_box == null or _amount_box.is_queued_for_deletion():
+		return null
+	return _amount_box
 
 
 func open_for_slot(slot_index: int, anchor: Rect2) -> void:
@@ -72,11 +90,17 @@ func open_for_slot(slot_index: int, anchor: Rect2) -> void:
 	_slot_index = slot_index
 	_item = item
 	_anchor = anchor
-	_show(item.display_name, actions)
-
-
-func get_title() -> String:
-	return _title.text
+	_title.text = item.display_name
+	_clear_buttons()
+	for action: Dictionary in actions:
+		if action.has(KEY_AMOUNT_MAX):
+			_add_amount_row(int(action[KEY_AMOUNT_MAX]))
+		else:
+			_add_button(action[KEY_TEXT], action[KEY_CALLBACK])
+	_add_button(CANCEL_TEXT, close)
+	visible = true
+	_place.call_deferred()
+	_focus_first_button.call_deferred()
 
 
 func close() -> void:
@@ -85,59 +109,48 @@ func close() -> void:
 	_item = null
 
 
-## focus_cancel: chọn sẵn nút "Hủy" (dùng cho bước xác nhận, tránh lỡ tay nhấn Enter).
-func _show(title: String, actions: Array[Dictionary], focus_cancel: bool = false) -> void:
-	_title.text = title
-	_clear_buttons()
-	for action: Dictionary in actions:
-		_add_button(action["text"], action["callback"])
-	_add_button(CANCEL_TEXT, close)
-	visible = true
-	_place.call_deferred()
-	_focus_button.call_deferred(focus_cancel)
-
-
-func _focus_button(last: bool) -> void:
+func _focus_first_button() -> void:
 	var buttons: Array[Button] = get_buttons()
-	if not visible or buttons.is_empty():
-		return
-	var button: Button = buttons[buttons.size() - 1] if last else buttons[0]
-	if button.is_inside_tree():
-		button.grab_focus()
+	if visible and not buttons.is_empty() and buttons[0].is_inside_tree():
+		buttons[0].grab_focus()
 
 
 func _actions_for(item: ItemData, qty: int) -> Array[Dictionary]:
 	var actions: Array[Dictionary] = []
 	if item.is_food():
-		actions.append(_action("Ăn  (%s)" % item.get_food_text(), _eat))
+		actions.append({
+			KEY_TEXT: "Ăn  (%s)" % item.get_food_text(),
+			KEY_CALLBACK: _eat,
+		})
 	if qty > 1:
-		actions.append(_action(DROP_ONE_TEXT, _drop.bind(1)))
-		actions.append(_action(DROP_ALL_TEXT % qty, _drop.bind(qty)))
+		actions.append({
+			KEY_AMOUNT_MAX: qty,
+		})
+		actions.append({
+			KEY_TEXT: DROP_ALL_TEXT % qty,
+			KEY_CALLBACK: _drop.bind(qty),
+		})
 	elif qty == 1:
-		actions.append(_action(DROP_SINGLE_TEXT, _drop.bind(1)))
+		actions.append({
+			KEY_TEXT: DROP_SINGLE_TEXT,
+			KEY_CALLBACK: _drop.bind(1),
+		})
 	return actions
 
 
-func _action(text: String, callback: Callable) -> Dictionary:
-	return {
-		"text": text,
-		"callback": callback,
-	}
-
-
-## Vứt qty món của ô đang mở. Công cụ thì hỏi xác nhận trước.
+## Vứt qty món của ô đang mở.
 func _drop(qty: int) -> void:
-	if _item != null and _item.category == ItemData.Category.TOOL:
-		var item_name: String = _item.display_name.to_lower()
-		_show(CONFIRM_TITLE % item_name, [_action(CONFIRM_TEXT % item_name, _confirm_drop.bind(qty))], true)
-		return
-	_confirm_drop(qty)
-
-
-func _confirm_drop(qty: int) -> void:
 	var slot_index: int = _slot_index
 	close()
 	Inventory.drop_from_slot(slot_index, qty)
+
+
+## Vứt số lượng đang nhập trong ô số lượng (đã kẹp trong 1..số món của ô).
+func _drop_amount() -> void:
+	if _amount_box == null:
+		return
+	_amount_box.apply()
+	_drop(int(_amount_box.value))
 
 
 func _eat() -> void:
@@ -149,16 +162,59 @@ func _eat() -> void:
 		_spawn_floating_text(item.get_food_text(), anchor)
 
 
-func _add_button(text: String, callback: Callable) -> void:
+func _add_button(text: String, callback: Callable, parent: Control = null) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(callback)
-	_buttons.add_child(button)
+	(parent if parent != null else _buttons).add_child(button)
+	return button
+
+
+## Dòng [ô số lượng][Vứt]. Enter trong ô số lượng cũng vứt luôn.
+func _add_amount_row(max_qty: int) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 6)
+	_buttons.add_child(row)
+	_amount_box = SpinBox.new()
+	_amount_box.min_value = 1
+	_amount_box.max_value = max_qty
+	_amount_box.step = 1
+	_amount_box.rounded = true
+	_amount_box.value = 1
+	_amount_box.select_all_on_focus = true
+	_amount_box.custom_minimum_size = Vector2(amount_box_width, 0.0)
+	var line_edit: LineEdit = _amount_box.get_line_edit()
+	line_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line_edit.add_theme_stylebox_override(&"normal", _amount_box_style(amount_border_color))
+	line_edit.add_theme_stylebox_override(&"focus", _amount_box_style(amount_focus_color))
+	line_edit.text_submitted.connect(_on_amount_submitted)
+	row.add_child(_amount_box)
+	var button: Button = _add_button(DROP_AMOUNT_TEXT, _drop_amount, row)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _amount_box_style(border: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = amount_background_color
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 6.0
+	style.content_margin_right = 6.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+	return style
+
+
+func _on_amount_submitted(_text: String) -> void:
+	_drop_amount()
 
 
 func _clear_buttons() -> void:
+	_amount_box = null
 	for child: Node in _buttons.get_children():
 		_buttons.remove_child(child)
 		child.queue_free()

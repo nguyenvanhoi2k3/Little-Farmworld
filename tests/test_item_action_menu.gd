@@ -30,7 +30,7 @@ func test_right_click_request_opens_menu_without_eating() -> void:
 	var texts: Array[String] = []
 	for button: Button in _menu.get_buttons():
 		texts.append(button.text)
-	assert_eq(texts, ["Ăn  (+8 no, +5 thể lực)", "Vứt 1", "Vứt cả chồng (3)", "Hủy"])
+	assert_eq(texts, ["Ăn  (+8 no, +5 thể lực)", "Vứt", "Vứt tất cả (3)", "Hủy"])
 
 
 func test_eat_button_consumes_one_and_closes() -> void:
@@ -64,55 +64,56 @@ func _press(text: String) -> void:
 	fail_test("Không có nút '%s' trong %s" % [text, _button_texts()])
 
 
-func test_drop_one_from_stack() -> void:
+func test_drop_amount_from_stack() -> void:
 	watch_signals(Inventory)
 	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
-	_press("Vứt 1")
-	assert_eq(Inventory.get_slot_qty(BERRY_SLOT), 2)
+	var amount_box: SpinBox = _menu.get_amount_box()
+	assert_not_null(amount_box, "Ô nhiều món có ô nhập số lượng")
+	assert_eq(amount_box.value, 1.0, "Mặc định vứt 1")
+	assert_eq(amount_box.max_value, 3.0, "Tối đa bằng số món trong ô")
+	amount_box.get_line_edit().text = "2"
+	_press("Vứt")
+	assert_eq(Inventory.get_slot_qty(BERRY_SLOT), 1)
 	assert_false(_menu.is_open())
-	assert_signal_emitted_with_parameters(Inventory, "item_dropped", [BERRY, 1])
+	assert_signal_emitted_with_parameters(Inventory, "item_dropped", [BERRY, 2])
 
 
-func test_drop_whole_stack() -> void:
+func test_typed_amount_is_clamped_and_enter_drops() -> void:
 	watch_signals(Inventory)
 	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
-	_press("Vứt cả chồng (3)")
+	var line_edit: LineEdit = _menu.get_amount_box().get_line_edit()
+	line_edit.text = "99"
+	line_edit.text_submitted.emit(line_edit.text)
+	assert_true(Inventory.is_slot_empty(BERRY_SLOT), "Nhập quá số đang có thì vứt hết số đang có")
+	assert_signal_emitted_with_parameters(Inventory, "item_dropped", [BERRY, 3])
+
+
+func test_drop_all() -> void:
+	watch_signals(Inventory)
+	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	_press("Vứt tất cả (3)")
 	assert_true(Inventory.is_slot_empty(BERRY_SLOT))
 	assert_signal_emitted_with_parameters(Inventory, "item_dropped", [BERRY, 3])
 
 
-func test_single_material_shows_one_drop_button() -> void:
+func test_single_item_shows_one_drop_button() -> void:
 	var twig: ItemData = ItemDB.get_item(&"twig")
 	Inventory.set_slot(BERRY_SLOT, twig, 1)
 	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
 	assert_eq(_button_texts(), ["Vứt ra đất", "Hủy"], "Đồ không ăn được vẫn có menu để vứt")
+	assert_null(_menu.get_amount_box(), "Một món thì không cần ô số lượng")
 	_press("Vứt ra đất")
-	assert_true(Inventory.is_slot_empty(BERRY_SLOT), "Vật liệu vứt luôn, không hỏi lại")
+	assert_true(Inventory.is_slot_empty(BERRY_SLOT))
 
 
-func test_drop_tool_asks_for_confirmation() -> void:
+func test_drop_tool_without_confirmation() -> void:
 	watch_signals(Inventory)
 	_menu.open_for_slot(0, SLOT_RECT)
 	assert_eq(Inventory.get_slot_item(0), MACHETE)
-	assert_eq(_button_texts(), ["Vứt ra đất", "Hủy"])
 	_press("Vứt ra đất")
-	assert_true(_menu.is_open(), "Công cụ phải xác nhận")
-	assert_eq(_menu.get_title(), "Vứt dao rựa?")
-	assert_eq(_button_texts(), ["Vứt dao rựa", "Hủy"])
-	await wait_process_frames(2)
-	assert_true(_menu.get_buttons()[1].has_focus(), "Bước xác nhận chọn sẵn Hủy")
-	assert_eq(Inventory.get_slot_item(0), MACHETE, "Chưa xác nhận thì chưa vứt")
-	_press("Vứt dao rựa")
+	assert_false(_menu.is_open(), "Không có bước xác nhận")
 	assert_true(Inventory.is_slot_empty(0))
 	assert_signal_emitted_with_parameters(Inventory, "item_dropped", [MACHETE, 1])
-
-
-func test_cancel_tool_confirmation_keeps_tool() -> void:
-	_menu.open_for_slot(0, SLOT_RECT)
-	_press("Vứt ra đất")
-	_press("Hủy")
-	assert_false(_menu.is_open())
-	assert_eq(Inventory.get_slot_item(0), MACHETE)
 
 
 func test_no_menu_for_empty_slot() -> void:
