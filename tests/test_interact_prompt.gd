@@ -57,6 +57,26 @@ func test_mouse_action_shows_mouse_icon_not_key_box() -> void:
 	assert_true(key_box.visible)
 
 
+func test_mouse_icon_pulses_only_while_shown() -> void:
+	var prompt: InteractPrompt = add_child_autofree(PROMPT_SCENE.instantiate()) as InteractPrompt
+	var mouse_icon: MouseIcon = prompt.get_node("Box/MouseIcon") as MouseIcon
+	prompt.show_prompt({
+		InteractPrompt.KEY_ACTION: &"use_tool",
+		InteractPrompt.KEY_TEXT: "Chặt",
+		InteractPrompt.KEY_AVAILABLE: true,
+	}, Vector2.ZERO)
+	assert_true(mouse_icon.is_pulsing(), "Đang hiện thì nhấp nháy")
+	prompt.hide_prompt()
+	await wait_seconds(prompt.fade_duration + 0.1)
+	assert_false(mouse_icon.is_pulsing(), "Ẩn nhãn thì tắt _process của icon chuột")
+	prompt.show_prompt({
+		InteractPrompt.KEY_ACTION: &"interact",
+		InteractPrompt.KEY_TEXT: "Hái",
+		InteractPrompt.KEY_AVAILABLE: true,
+	}, Vector2.ZERO)
+	assert_false(mouse_icon.is_pulsing(), "Nhãn phím E thì icon chuột ẩn, không chạy")
+
+
 func test_every_resource_has_verb_and_prompt_height() -> void:
 	for id: StringName in EXPECTED_VERBS:
 		var data: ResourceNodeData = load(RESOURCES_DIR + "%s.tres" % id) as ResourceNodeData
