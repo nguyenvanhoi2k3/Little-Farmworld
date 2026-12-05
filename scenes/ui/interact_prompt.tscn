@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/interact_prompt.gd" id="1_prompt"]
+[ext_resource type="Script" path="res://scripts/placeholder/mouse_icon.gd" id="2_mouse"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
 light_mode = 1
@@ -50,6 +51,15 @@ theme_override_colors/font_color = Color(0.25, 0.15, 0.08, 1)
 theme_override_font_sizes/font_size = 16
 text = "E"
 horizontal_alignment = 1
+
+[node name="MouseIcon" type="Control" parent="Box"]
+visible = false
+use_parent_material = true
+custom_minimum_size = Vector2(18, 25)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2_mouse")
 
 [node name="TextLabel" type="Label" parent="Box"]
 use_parent_material = true

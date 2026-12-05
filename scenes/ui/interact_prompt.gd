@@ -1,6 +1,7 @@
 class_name InteractPrompt
 extends Node2D
 ## Nhãn gợi ý phím nổi phía trên vật đang được làm nổi, ví dụ "[E] Hái" hoặc "Cần dao rựa".
+## Phím bàn phím hiện trong ô phím; nút chuột hiện bằng hình con chuột (MouseIcon) có nút đang sáng.
 ## Nội dung do vật tương tác cung cấp qua get_interact_prompt() (xem ResourceNode),
 ## tên phím đọc từ InputMap nên đổi phím thì nhãn tự đúng theo.
 
@@ -30,7 +31,20 @@ var _tween: Tween
 @onready var _box: Control = $Box
 @onready var _key_box: Control = $Box/KeyBox
 @onready var _key_label: Label = $Box/KeyBox/KeyLabel
+@onready var _mouse_icon: MouseIcon = $Box/MouseIcon
 @onready var _text_label: Label = $Box/TextLabel
+
+
+## Nút chuột đầu tiên gán cho action, hoặc MOUSE_BUTTON_NONE nếu action dùng phím bàn phím.
+static func action_mouse_button(action: StringName) -> MouseButton:
+	if action == &"" or not InputMap.has_action(action):
+		return MOUSE_BUTTON_NONE
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			return MOUSE_BUTTON_NONE
+		if event is InputEventMouseButton:
+			return (event as InputEventMouseButton).button_index
+	return MOUSE_BUTTON_NONE
 
 
 ## Tên phím đầu tiên gán cho action, ví dụ "E", "Chuột trái". Rỗng nếu chưa gán.
@@ -60,7 +74,9 @@ func is_showing() -> bool:
 func get_shown_text() -> String:
 	if not _showing:
 		return ""
-	var key_text: String = _key_label.text if _key_box.visible else ""
+	var key_text: String = ""
+	if _key_box.visible or _mouse_icon.visible:
+		key_text = _key_label.text
 	return ("[%s] %s" % [key_text, _text_label.text]) if not key_text.is_empty() else _text_label.text
 
 
@@ -100,9 +116,14 @@ func hide_prompt() -> void:
 
 func _refresh() -> void:
 	var available: bool = bool(_prompt.get(KEY_AVAILABLE, true))
-	var key_text: String = action_key_text(StringName(_prompt.get(KEY_ACTION, &"")))
+	var action: StringName = StringName(_prompt.get(KEY_ACTION, &""))
+	var key_text: String = action_key_text(action)
+	var mouse_button: MouseButton = action_mouse_button(action)
 	_key_label.text = key_text
-	_key_box.visible = available and not key_text.is_empty()
+	_key_box.visible = available and not key_text.is_empty() and mouse_button == MOUSE_BUTTON_NONE
+	_mouse_icon.visible = available and mouse_button != MOUSE_BUTTON_NONE
+	if _mouse_icon.visible:
+		_mouse_icon.button = mouse_button
 	_text_label.text = str(_prompt.get(KEY_TEXT, ""))
 	_text_label.add_theme_color_override(&"font_color", available_color if available else unavailable_color)
 	_box.modulate.a = 1.0 if available else unavailable_alpha

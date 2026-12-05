@@ -28,6 +28,35 @@ func test_key_text_reads_input_map() -> void:
 	assert_eq(InteractPrompt.action_key_text(&""), "")
 
 
+func test_mouse_button_reads_input_map() -> void:
+	assert_eq(InteractPrompt.action_mouse_button(&"use_tool"), MOUSE_BUTTON_LEFT)
+	assert_eq(InteractPrompt.action_mouse_button(&"use_item"), MOUSE_BUTTON_RIGHT)
+	assert_eq(InteractPrompt.action_mouse_button(&"interact"), MOUSE_BUTTON_NONE)
+	assert_eq(InteractPrompt.action_mouse_button(&""), MOUSE_BUTTON_NONE)
+
+
+func test_mouse_action_shows_mouse_icon_not_key_box() -> void:
+	var prompt: InteractPrompt = add_child_autofree(PROMPT_SCENE.instantiate()) as InteractPrompt
+	var key_box: Control = prompt.get_node("Box/KeyBox") as Control
+	var mouse_icon: MouseIcon = prompt.get_node("Box/MouseIcon") as MouseIcon
+	prompt.show_prompt({
+		InteractPrompt.KEY_ACTION: &"use_tool",
+		InteractPrompt.KEY_TEXT: "Chặt",
+		InteractPrompt.KEY_AVAILABLE: true,
+	}, Vector2.ZERO)
+	assert_true(mouse_icon.visible, "Nút chuột hiện bằng hình con chuột")
+	assert_false(key_box.visible, "Không hiện chữ 'Chuột trái'")
+	assert_eq(mouse_icon.button, MOUSE_BUTTON_LEFT)
+	assert_eq(prompt.get_shown_text(), "[Chuột trái] Chặt")
+	prompt.show_prompt({
+		InteractPrompt.KEY_ACTION: &"interact",
+		InteractPrompt.KEY_TEXT: "Hái",
+		InteractPrompt.KEY_AVAILABLE: true,
+	}, Vector2.ZERO)
+	assert_false(mouse_icon.visible)
+	assert_true(key_box.visible)
+
+
 func test_every_resource_has_verb_and_prompt_height() -> void:
 	for id: StringName in EXPECTED_VERBS:
 		var data: ResourceNodeData = load(RESOURCES_DIR + "%s.tres" % id) as ResourceNodeData
