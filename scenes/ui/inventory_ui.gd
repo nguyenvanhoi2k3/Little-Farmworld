@@ -59,6 +59,13 @@ func _apply_drag_cursor() -> void:
 		Input.set_custom_mouse_cursor(drag_cursor, shape, drag_cursor_hotspot)
 
 
+func _exit_tree() -> void:
+	if drag_cursor == null:
+		return
+	for shape: Input.CursorShape in DRAG_CURSOR_SHAPES:
+		Input.set_custom_mouse_cursor(null, shape)
+
+
 func is_open() -> bool:
 	return _open
 
