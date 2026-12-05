@@ -1,0 +1,16 @@
+# Little Farmworld (tên tạm)
+Game nông trại sinh tồn, làng quê Việt. Godot 4.7, GDScript.
+Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.0
+
+## Quy ước
+- GDScript có kiểu cho mọi biến, tham số, giá trị trả về.
+- File snake_case, class_name PascalCase, signal ở thì quá khứ (item_added).
+- Trạng thái game nằm trong autoload; scene và UI chỉ gọi hàm và nghe signal.
+- Nội dung (item, tài nguyên, công thức, cây) là Resource .tres trong data/.
+- Số liệu cân bằng để trong .tres hoặc @export, không viết cứng.
+- Art tạm: hình khối có viền, mỗi vật một node riêng để thay sau.
+- Chỉ làm đúng việc đang làm; ý tưởng mới ghi vào LATER.md.
+
+## Lệnh
+- Chạy: godot --path .
+- Test: godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
