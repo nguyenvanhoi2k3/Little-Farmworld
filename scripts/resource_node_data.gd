@@ -16,6 +16,8 @@ const TOOL_ITEM_IDS: Dictionary = {
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Chữ hành động trên nhãn gợi ý, ví dụ "Hái", "Chặt".
+@export var action_verb: String = "Hái"
 
 @export_group("Harvest")
 @export_range(1, 20, 1) var hits_to_harvest: int = 1
@@ -41,6 +43,8 @@ const TOOL_ITEM_IDS: Dictionary = {
 @export var depleted_visual_scene: PackedScene
 ## Độ cao điểm bị đánh tính từ gốc (pixel): mảnh vụn bắn ra và vùng tương tác đặt ở đây.
 @export_range(0.0, 120.0, 1.0) var hit_height: float = 16.0
+## Độ cao nhãn gợi ý phím tính từ gốc (pixel), nên cao hơn đỉnh hình một chút.
+@export_range(0.0, 240.0, 1.0) var prompt_height: float = 48.0
 ## Màu mảnh vụn bắn ra khi đánh.
 @export var debris_color: Color = Color(0.45, 0.6, 0.3)
 ## Góc đung đưa theo gió (độ). 0 = đứng yên.

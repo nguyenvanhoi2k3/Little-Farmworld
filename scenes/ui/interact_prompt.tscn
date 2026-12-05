@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/interact_prompt.gd" id="1_prompt"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key"]
+content_margin_left = 8.0
+content_margin_top = 1.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0.98, 0.94, 0.84, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.361, 0.227, 0.118, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="InteractPrompt" type="Node2D"]
+physics_interpolation_mode = 2
+top_level = true
+z_index = 100
+material = SubResource("CanvasItemMaterial_unshaded")
+script = ExtResource("1_prompt")
+
+[node name="Box" type="HBoxContainer" parent="."]
+use_parent_material = true
+offset_right = 40.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="KeyBox" type="PanelContainer" parent="Box"]
+use_parent_material = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_key")
+
+[node name="KeyLabel" type="Label" parent="Box/KeyBox"]
+use_parent_material = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 0.15, 0.08, 1)
+theme_override_font_sizes/font_size = 16
+text = "E"
+horizontal_alignment = 1
+
+[node name="TextLabel" type="Label" parent="Box"]
+use_parent_material = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 0.96, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.1, 0.06, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "Hái"

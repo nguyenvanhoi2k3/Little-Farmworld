@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/actors/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/placeholder/placeholder_shape.gd" id="2_shape"]
+[ext_resource type="PackedScene" path="res://scenes/ui/interact_prompt.tscn" id="3_prompt"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_feet"]
 radius = 10.0
@@ -50,3 +51,5 @@ position = Vector2(0, -24)
 process_callback = 0
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="InteractPrompt" parent="." instance=ExtResource("3_prompt")]

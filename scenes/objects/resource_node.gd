@@ -118,6 +118,22 @@ func is_interactable() -> bool:
 	return data != null and not harvested
 
 
+## Nội dung nhãn gợi ý khi người chơi đang cầm held_item (xem InteractPrompt.show_prompt).
+## Tay không dùng E; công cụ dùng use_tool; thiếu công cụ thì báo "Cần …" và available = false.
+func get_interact_prompt(held_item: ItemData) -> Dictionary:
+	var required: ResourceNodeData.Tool = data.required_tool
+	if required == ResourceNodeData.Tool.HAND:
+		return _make_prompt(&"interact", data.action_verb, true)
+	if ResourceNodeData.tool_for_item(held_item) == required:
+		return _make_prompt(&"use_tool", data.action_verb, true)
+	return _make_prompt(&"", "Cần %s" % ResourceNodeData.tool_display_name(required), false)
+
+
+## Vị trí đáy nhãn gợi ý (tọa độ thế giới), ngay trên đỉnh hình.
+func get_prompt_position() -> Vector2:
+	return global_position + Vector2(0.0, -data.prompt_height)
+
+
 func set_highlighted(enabled: bool) -> void:
 	if _material != null:
 		_material.set_shader_parameter(&"highlight", 1.0 if enabled else 0.0)
@@ -216,6 +232,14 @@ func from_dict(state: Dictionary) -> void:
 	if is_node_ready():
 		_apply_state()
 	state_changed.emit(self)
+
+
+func _make_prompt(action: StringName, text: String, available: bool) -> Dictionary:
+	return {
+		InteractPrompt.KEY_ACTION: action,
+		InteractPrompt.KEY_TEXT: text,
+		InteractPrompt.KEY_AVAILABLE: available,
+	}
 
 
 func _on_day_started(_day: int) -> void:

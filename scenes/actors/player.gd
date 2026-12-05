@@ -98,6 +98,7 @@ var _shake_strength: float = 0.0
 @onready var _interact_zone: Area2D = $InteractZone
 @onready var _interact_shape: CollisionShape2D = $InteractZone/CollisionShape2D
 @onready var _camera: Camera2D = $Camera2D
+@onready var _prompt: InteractPrompt = $InteractPrompt
 
 
 ## Tính velocity mới từ velocity hiện tại và hướng input.
@@ -163,6 +164,7 @@ func _physics_process(delta: float) -> void:
 	_update_visual(delta)
 	_action_cooldown_left = maxf(_action_cooldown_left - delta, 0.0)
 	_update_highlight()
+	_update_prompt()
 	_update_screen_shake(delta)
 	if show_debug:
 		queue_redraw()
@@ -318,6 +320,15 @@ func _update_highlight() -> void:
 	_highlighted = target
 	if target != null:
 		target.set_highlighted(true)
+
+
+## Nhãn gợi ý phím trên vật đang được làm nổi; ẩn khi không có vật hoặc đang mở túi.
+func _update_prompt() -> void:
+	if _highlighted == null or Inventory.is_bag_open():
+		_prompt.hide_prompt()
+		return
+	var prompt: Dictionary = _highlighted.get_interact_prompt(Inventory.get_selected_item())
+	_prompt.show_prompt(prompt, _highlighted.get_prompt_position())
 
 
 func _update_screen_shake(delta: float) -> void:
