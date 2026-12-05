@@ -33,6 +33,14 @@ extends CharacterBody2D
 ## Tốc độ nghiêng và trở về thẳng. Càng lớn càng nhanh.
 @export var lean_response: float = 14.0
 
+@export_group("Notice")
+## Khoảng cách tối thiểu giữa hai lần hiện thông báo trên đầu (giây).
+@export var notice_cooldown: float = 1.0
+## Thời gian thông báo bay lên rồi mờ (giây).
+@export var notice_duration: float = 1.0
+## Độ cao thông báo so với chân nhân vật (pixel).
+@export var notice_height: float = 72.0
+
 @export_group("Camera")
 @export var camera_limit_left: int = -10000000
 @export var camera_limit_top: int = -10000000
@@ -52,6 +60,7 @@ var _step_phase: float = 0.0
 var _breath_phase: float = 0.0
 var _lean: float = 0.0
 var _previous_velocity: Vector2 = Vector2.ZERO
+var _last_notice_msec: int = -100000
 
 @onready var _visual: Node2D = $Visual
 @onready var _body: Node2D = $Visual/Body
@@ -96,12 +105,14 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var input_direction: Vector2 = Input.get_vector(
-		&"move_left",
-		&"move_right",
-		&"move_up",
-		&"move_down"
-	)
+	var input_direction: Vector2 = Vector2.ZERO
+	if not Inventory.is_bag_open():
+		input_direction = Input.get_vector(
+			&"move_left",
+			&"move_right",
+			&"move_up",
+			&"move_down"
+		)
 	if not input_direction.is_zero_approx():
 		facing = input_direction.normalized()
 
@@ -119,6 +130,12 @@ func _physics_process(delta: float) -> void:
 	_update_visual(delta)
 	if show_debug:
 		queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"use_item") and not Inventory.is_bag_open():
+		Inventory.consume_selected()
+		get_viewport().set_input_as_handled()
 
 
 func _draw() -> void:
@@ -141,6 +158,30 @@ func get_interact_target() -> Node2D:
 	for area: Area2D in _interact_zone.get_overlapping_areas():
 		candidates.append(area)
 	return pick_nearest(_interact_zone.global_position, candidates)
+
+
+## Hiện chữ ngắn trên đầu nhân vật, bay lên rồi mờ. Bỏ qua nếu vừa hiện chưa đủ notice_cooldown.
+func show_notice(text: String) -> bool:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_notice_msec < int(notice_cooldown * 1000.0):
+		return false
+	_last_notice_msec = now
+	var label: Label = Label.new()
+	label.text = text
+	label.z_index = 100
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override(&"font_size", 20)
+	label.add_theme_color_override(&"font_color", Color(1.0, 0.93, 0.8))
+	label.add_theme_color_override(&"font_outline_color", Color(0.15, 0.1, 0.06))
+	label.add_theme_constant_override(&"outline_size", 6)
+	add_child(label)
+	label.reset_size()
+	label.position = Vector2(-label.size.x * 0.5, -notice_height)
+	var tween: Tween = label.create_tween().set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 28.0, notice_duration)		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, notice_duration * 0.5)		.set_delay(notice_duration * 0.5)
+	tween.chain().tween_callback(label.queue_free)
+	return true
 
 
 ## Đặt nhân vật tới vị trí mới ngay lập tức (không nội suy, camera không trượt theo).

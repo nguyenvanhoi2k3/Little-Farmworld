@@ -8,6 +8,12 @@ extends Node2D
 @export_file("*.txt") var map_file: String = "res://data/maps/riverbank.txt"
 @export_tool_button("Build map", "TileMapLayer") var build_map_action: Callable = build_map
 
+@export_group("Debug")
+## Số vật rơi tạo ra mỗi lần bấm F3 (chỉ bản debug).
+@export var debug_spawn_count: int = 6
+## Bán kính quanh người chơi để đặt vật rơi khi bấm F3 (pixel).
+@export var debug_spawn_radius: float = 120.0
+
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -17,6 +23,28 @@ func _ready() -> void:
 		return
 	player.teleport(get_player_spawn())
 	player.set_camera_bounds(get_map_bounds())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint() or not OS.is_debug_build():
+		return
+	if event.is_action_pressed(&"debug_spawn_items"):
+		spawn_debug_pickups()
+		get_viewport().set_input_as_handled()
+
+
+## Rải vài vật phẩm ngẫu nhiên quanh người chơi để thử nhặt đồ.
+func spawn_debug_pickups() -> void:
+	var player: Node2D = get_node_or_null("Objects/Player") as Node2D
+	var items: Array[ItemData] = ItemDB.all_items()
+	if player == null or items.is_empty():
+		return
+	for i: int in debug_spawn_count:
+		var item: ItemData = items.pick_random()
+		var amount: int = randi_range(1, mini(item.max_stack, 5))
+		var direction: Vector2 = Vector2.RIGHT.rotated(randf() * TAU)
+		var origin: Vector2 = player.global_position + direction * debug_spawn_radius
+		Pickup.spawn(item, amount, origin, direction * randf_range(0.3, 1.0))
 
 
 func build_map() -> void:

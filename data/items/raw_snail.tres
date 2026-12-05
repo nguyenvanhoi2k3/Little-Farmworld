@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/placeholder/items/raw_snail.png" id="1_76m0f"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_f0420"]
+
+[resource]
+script = ExtResource("2_f0420")
+id = &"raw_snail"
+display_name = "Ốc sống"
+description = "Ốc bắt ven sông. Ăn sống dễ đau bụng."
+icon = ExtResource("1_76m0f")
+category = 0
+max_stack = 30
+hunger_restore = 5
+sick_chance = 0.3

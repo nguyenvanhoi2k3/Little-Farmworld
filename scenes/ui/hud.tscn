@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/placeholder/sky_icon.gd" id="2_sky"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hotbar.tscn" id="3_hotbar"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="4_inventory"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 16.0
@@ -105,3 +107,7 @@ size_flags_vertical = 8
 theme_override_colors/font_color = Color(1, 0.7, 0.3, 1)
 theme_override_font_sizes/font_size = 16
 text = "x10"
+
+[node name="Hotbar" parent="." instance=ExtResource("3_hotbar")]
+
+[node name="InventoryUI" parent="." instance=ExtResource("4_inventory")]

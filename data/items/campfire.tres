@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/placeholder/items/campfire.png" id="1_cb4g4"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_xboe4"]
+
+[resource]
+script = ExtResource("2_xboe4")
+id = &"campfire"
+display_name = "Bếp lửa"
+description = "Bếp lửa nhỏ để sưởi ấm và nướng đồ."
+icon = ExtResource("1_cb4g4")
+category = 4
+max_stack = 5

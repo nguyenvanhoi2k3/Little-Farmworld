@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/placeholder/items/coconut_ladle.png" id="1_kpgnm"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_oeqfa"]
+
+[resource]
+script = ExtResource("2_oeqfa")
+id = &"coconut_ladle"
+display_name = "Gáo dừa"
+description = "Gáo làm từ vỏ dừa, dùng múc nước."
+icon = ExtResource("1_kpgnm")
+category = 2
+max_stack = 1

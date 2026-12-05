@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/placeholder/items/wild_berry.png" id="1_1nhd8"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_n1xon"]
+
+[resource]
+script = ExtResource("2_n1xon")
+id = &"wild_berry"
+display_name = "Quả dại"
+description = "Quả dại chua chua ngọt ngọt, ăn được ngay."
+icon = ExtResource("1_1nhd8")
+category = 0
+max_stack = 30
+hunger_restore = 8
+stamina_restore = 5

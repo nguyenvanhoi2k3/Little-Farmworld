@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/pickup.gd" id="1_pickup"]
+[ext_resource type="Script" path="res://scripts/placeholder/placeholder_shape.gd" id="2_shape"]
+
+[node name="Pickup" type="Node2D"]
+script = ExtResource("1_pickup")
+
+[node name="Shadow" type="Node2D" parent="."]
+scale = Vector2(1, 0.45)
+script = ExtResource("2_shape")
+size = Vector2(34, 34)
+fill_color = Color(0, 0, 0, 0.25)
+outline_width = 0.0
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Icon" type="Sprite2D" parent="Visual"]
+position = Vector2(0, -18)
+scale = Vector2(0.6, 0.6)
+
+[node name="QtyLabel" type="Label" parent="Visual"]
+visible = false
+offset_left = 2.0
+offset_top = -22.0
+offset_right = 34.0
+offset_bottom = 2.0
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+text = "1"
