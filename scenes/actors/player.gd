@@ -40,6 +40,16 @@ extends CharacterBody2D
 @export var notice_duration: float = 1.0
 ## Độ cao thông báo so với chân nhân vật (pixel).
 @export var notice_height: float = 72.0
+@export var notice_color: Color = Color(1.0, 0.93, 0.8)
+
+@export_group("Eat")
+## Tổng thời gian hiệu ứng ăn: món hiện lên, vào miệng, nhai (giây).
+@export var eat_duration: float = 0.6
+## Độ cao món ăn hiện trên đầu (pixel).
+@export var eat_icon_height: float = 84.0
+@export var eat_text_color: Color = Color(0.6, 0.92, 0.5)
+## Âm thanh khi ăn. Để trống thì không phát.
+@export var eat_sound: AudioStream
 
 @export_group("Camera")
 @export var camera_limit_left: int = -10000000
@@ -61,6 +71,7 @@ var _breath_phase: float = 0.0
 var _lean: float = 0.0
 var _previous_velocity: Vector2 = Vector2.ZERO
 var _last_notice_msec: int = -100000
+var _chew_tween: Tween
 
 @onready var _visual: Node2D = $Visual
 @onready var _body: Node2D = $Visual/Body
@@ -99,6 +110,7 @@ static func pick_nearest(origin: Vector2, candidates: Array[Node2D]) -> Node2D:
 
 
 func _ready() -> void:
+	EventBus.item_consumed.connect(play_eat_effect)
 	_pointer.rotation = facing.angle()
 	_update_interact_zone()
 	_apply_camera_limits()
@@ -166,22 +178,75 @@ func show_notice(text: String) -> bool:
 	if now - _last_notice_msec < int(notice_cooldown * 1000.0):
 		return false
 	_last_notice_msec = now
+	_spawn_floating_text(text, notice_color, notice_height)
+	return true
+
+
+## Hiệu ứng ăn: món ăn hiện trên đầu rồi thu nhỏ vào miệng, thân nhai nhóp nhép,
+## chữ "+8 no, +5 thể lực" bay lên.
+func play_eat_effect(item: ItemData) -> void:
+	if item == null:
+		return
+	var food: Sprite2D = Sprite2D.new()
+	food.texture = item.icon
+	food.z_index = 100
+	food.position = Vector2(0.0, -eat_icon_height)
+	food.scale = Vector2.ONE * 0.2
+	add_child(food)
+	var mouth: Vector2 = _body.position
+	var food_tween: Tween = food.create_tween()
+	food_tween.tween_property(food, "scale", Vector2.ONE * 0.65, eat_duration * 0.3)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	food_tween.tween_interval(eat_duration * 0.15)
+	food_tween.tween_property(food, "position", mouth, eat_duration * 0.35)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	food_tween.parallel().tween_property(food, "scale", Vector2.ONE * 0.1, eat_duration * 0.35)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	food_tween.tween_callback(food.queue_free)
+	food_tween.tween_callback(_chew)
+	var text: String = item.get_food_text()
+	if text.is_empty():
+		text = "Ăn %s" % item.display_name
+	_spawn_floating_text(text, eat_text_color, notice_height + 24.0)
+	if eat_sound != null:
+		var sound: AudioStreamPlayer2D = AudioStreamPlayer2D.new()
+		sound.stream = eat_sound
+		sound.finished.connect(sound.queue_free)
+		add_child(sound)
+		sound.play()
+
+
+func _chew() -> void:
+	if _chew_tween != null:
+		_chew_tween.kill()
+	_body.scale = Vector2.ONE
+	_chew_tween = create_tween()
+	var step: float = eat_duration * 0.12
+	for i: int in 2:
+		_chew_tween.tween_property(_body, "scale", Vector2(1.12, 0.9), step)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_chew_tween.tween_property(_body, "scale", Vector2.ONE, step)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+func _spawn_floating_text(text: String, color: Color, height: float) -> void:
 	var label: Label = Label.new()
 	label.text = text
 	label.z_index = 100
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override(&"font_size", 20)
-	label.add_theme_color_override(&"font_color", Color(1.0, 0.93, 0.8))
+	label.add_theme_color_override(&"font_color", color)
 	label.add_theme_color_override(&"font_outline_color", Color(0.15, 0.1, 0.06))
 	label.add_theme_constant_override(&"outline_size", 6)
 	add_child(label)
 	label.reset_size()
-	label.position = Vector2(-label.size.x * 0.5, -notice_height)
+	label.position = Vector2(-label.size.x * 0.5, -height)
 	var tween: Tween = label.create_tween().set_parallel(true)
-	tween.tween_property(label, "position:y", label.position.y - 28.0, notice_duration)		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, "modulate:a", 0.0, notice_duration * 0.5)		.set_delay(notice_duration * 0.5)
+	tween.tween_property(label, "position:y", label.position.y - 28.0, notice_duration)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, notice_duration * 0.5)\
+		.set_delay(notice_duration * 0.5)
 	tween.chain().tween_callback(label.queue_free)
-	return true
 
 
 ## Đặt nhân vật tới vị trí mới ngay lập tức (không nội suy, camera không trượt theo).

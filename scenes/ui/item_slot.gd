@@ -16,6 +16,9 @@ signal clicked(index: int)
 ## Phóng to thêm khi di chuột vào (0.06 = 6%).
 @export var hover_scale_bonus: float = 0.06
 @export var hover_duration: float = 0.1
+## Chữ "+8 no, +5 thể lực" bay lên khi ăn từ ô này.
+@export var float_text_color: Color = Color(0.6, 0.92, 0.5)
+@export var float_text_duration: float = 1.0
 
 var slot_index: int = -1
 var draggable: bool = false
@@ -92,8 +95,10 @@ func _gui_input(event: InputEvent) -> void:
 		clicked.emit(slot_index)
 		accept_event()
 	elif mouse.button_index == MOUSE_BUTTON_RIGHT and is_interactive():
+		var item: ItemData = Inventory.get_slot_item(slot_index)
 		if Inventory.consume_slot(slot_index):
 			_bounce()
+			_show_floating_text(item.get_food_text())
 		accept_event()
 
 
@@ -105,6 +110,30 @@ func _bounce() -> void:
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_scale_tween.tween_property(self, "scale", _target_scale(), bounce_duration * 0.6)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _show_floating_text(text: String) -> void:
+	if text.is_empty():
+		return
+	var label: Label = Label.new()
+	label.text = text
+	label.top_level = true
+	label.z_index = 10
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override(&"font_size", 18)
+	label.add_theme_color_override(&"font_color", float_text_color)
+	label.add_theme_color_override(&"font_outline_color", Color(0.12, 0.08, 0.05))
+	label.add_theme_constant_override(&"outline_size", 6)
+	add_child(label)
+	label.reset_size()
+	var rect: Rect2 = get_global_rect()
+	label.global_position = Vector2(rect.get_center().x - label.size.x * 0.5, rect.position.y - label.size.y)
+	var tween: Tween = label.create_tween().set_parallel(true)
+	tween.tween_property(label, "global_position:y", label.global_position.y - 36.0, float_text_duration)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, float_text_duration * 0.5)\
+		.set_delay(float_text_duration * 0.5)
+	tween.chain().tween_callback(label.queue_free)
 
 
 func _set_hovered(hovered: bool) -> void:
