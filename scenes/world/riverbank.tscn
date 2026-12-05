@@ -4,6 +4,12 @@
 [ext_resource type="TileSet" path="res://art/placeholder/tiles_riverbank.tres" id="2_tiles"]
 [ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="3_player"]
 [ext_resource type="Script" path="res://scripts/world/spawn_marker.gd" id="4_marker"]
+[ext_resource type="Script" path="res://scripts/world/day_night_modulate.gd" id="5_daynight"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
+
+[sub_resource type="Gradient" id="Gradient_daynight"]
+offsets = PackedFloat32Array(0, 0.1, 0.525, 0.6, 0.675, 0.75, 1)
+colors = PackedColorArray(1, 0.85, 0.78, 1, 1, 1, 1, 1, 1, 0.97, 0.9, 1, 1, 0.78, 0.55, 1, 0.62, 0.58, 0.82, 1, 0.38, 0.45, 0.68, 1, 0.38, 0.45, 0.68, 1)
 
 [node name="Riverbank" type="Node2D" unique_id=1429174753]
 script = ExtResource("1_riverbank")
@@ -309,3 +315,9 @@ position = Vector2(2976, 1248)
 
 [node name="CampSpot" type="Marker2D" parent="." unique_id=681913231]
 position = Vector2(2592, 1248)
+
+[node name="DayNight" type="CanvasModulate" parent="."]
+script = ExtResource("5_daynight")
+gradient = SubResource("Gradient_daynight")
+
+[node name="HUD" parent="." instance=ExtResource("6_hud")]
