@@ -216,10 +216,15 @@ func get_selected_item() -> ItemData:
 ## Ăn món đang cầm ở hotbar: trừ 1 và phát EventBus.item_consumed.
 ## Trả false nếu đang không cầm đồ ăn.
 func consume_selected() -> bool:
-	var item: ItemData = get_selected_item()
+	return consume_slot(selected_hotbar_index)
+
+
+## Ăn 1 món ở ô index (hotbar hoặc túi). Trả false nếu ô đó không phải đồ ăn.
+func consume_slot(index: int) -> bool:
+	var item: ItemData = get_slot_item(index)
 	if item == null or not item.is_food():
 		return false
-	remove_from_slot(selected_hotbar_index, 1)
+	remove_from_slot(index, 1)
 	EventBus.item_consumed.emit(item)
 	print("Ăn %s: %s" % [item.display_name, item.get_food_text()])
 	return true

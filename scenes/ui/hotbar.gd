@@ -1,7 +1,7 @@
 class_name HotbarUI
 extends VBoxContainer
 ## Thanh công cụ 10 ô ở dưới giữa màn hình.
-## Phím 1–0 và con lăn chuột chọn ô; tên item hiện rồi mờ dần khi đổi ô.
+## Phím 1–0, con lăn chuột hoặc bấm vào ô để chọn; tên item hiện rồi mờ dần khi đổi ô.
 
 const SLOT_SCENE: PackedScene = preload("res://scenes/ui/item_slot.tscn")
 
@@ -20,7 +20,8 @@ func _ready() -> void:
 	for index: int in Inventory.HOTBAR_SIZE:
 		var slot: ItemSlotUI = SLOT_SCENE.instantiate() as ItemSlotUI
 		_slot_row.add_child(slot)
-		slot.setup(index, false, str((index + 1) % 10))
+		slot.setup(index, false, str((index + 1) % 10), true)
+		slot.clicked.connect(Inventory.select_hotbar)
 		_slots.append(slot)
 	Inventory.inventory_changed.connect(_refresh)
 	Inventory.selected_changed.connect(_on_selected_changed)

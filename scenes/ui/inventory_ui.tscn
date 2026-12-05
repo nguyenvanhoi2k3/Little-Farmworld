@@ -98,5 +98,5 @@ columns = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.72, 0.62, 1)
 theme_override_font_sizes/font_size = 15
-text = "Kéo thả để sắp xếp · Tab hoặc Esc để đóng"
+text = "Kéo thả để sắp xếp · Chuột phải để ăn · Tab hoặc Esc để đóng"
 horizontal_alignment = 1

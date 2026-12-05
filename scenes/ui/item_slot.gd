@@ -1,18 +1,28 @@
 class_name ItemSlotUI
 extends PanelContainer
 ## Một ô hiển thị đồ của Inventory (dùng cho thanh công cụ và túi đồ).
-## Khi draggable = true: kéo thả để chuyển đồ, di chuột hiện tooltip.
+## draggable: kéo thả để chuyển đồ. clickable: bấm để chọn (phát clicked).
+## Chuột phải vào ô đồ ăn: ăn 1 món ở ô đó.
+## Ô tương tác được thì có hiệu ứng hover, con trỏ bàn tay và tooltip.
+
+signal clicked(index: int)
 
 @export var normal_style: StyleBox
+@export var hover_style: StyleBox
 @export var selected_style: StyleBox
 @export var selected_scale: float = 1.12
 @export var bounce_scale: float = 1.24
 @export var bounce_duration: float = 0.18
+## Phóng to thêm khi di chuột vào (0.06 = 6%).
+@export var hover_scale_bonus: float = 0.06
+@export var hover_duration: float = 0.1
 
 var slot_index: int = -1
 var draggable: bool = false
+var clickable: bool = false
 
 var _selected: bool = false
+var _hovered: bool = false
 var _scale_tween: Tween
 
 @onready var _icon: TextureRect = %Icon
@@ -22,16 +32,27 @@ var _scale_tween: Tween
 
 func _ready() -> void:
 	resized.connect(_update_pivot)
+	mouse_entered.connect(_set_hovered.bind(true))
+	mouse_exited.connect(_set_hovered.bind(false))
 	_update_pivot()
 
 
-func setup(index: int, is_draggable: bool, key_hint: String = "") -> void:
+func setup(index: int, is_draggable: bool, key_hint: String = "", is_clickable: bool = false) -> void:
 	slot_index = index
 	draggable = is_draggable
-	mouse_filter = Control.MOUSE_FILTER_STOP if is_draggable else Control.MOUSE_FILTER_IGNORE
+	clickable = is_clickable
+	mouse_filter = Control.MOUSE_FILTER_STOP if is_interactive() else Control.MOUSE_FILTER_IGNORE
 	_key_label.text = key_hint
 	_key_label.visible = not key_hint.is_empty()
 	refresh()
+
+
+func is_interactive() -> bool:
+	return draggable or clickable
+
+
+func is_hovered() -> bool:
+	return _hovered
 
 
 func refresh() -> void:
@@ -40,14 +61,16 @@ func refresh() -> void:
 	_icon.texture = item.icon if item != null else null
 	_qty_label.text = str(qty)
 	_qty_label.visible = qty > 1
-	tooltip_text = item.display_name if item != null and draggable else ""
+	tooltip_text = item.display_name if item != null and is_interactive() else ""
+	var can_act: bool = clickable or (draggable and item != null)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_act else Control.CURSOR_ARROW
 
 
 func set_selected(selected: bool, animate: bool) -> void:
 	var changed: bool = selected != _selected
 	_selected = selected
-	add_theme_stylebox_override(&"panel", selected_style if selected else normal_style)
-	var target: Vector2 = Vector2.ONE * (selected_scale if selected else 1.0)
+	_apply_style()
+	var target: Vector2 = _target_scale()
 	if _scale_tween != null:
 		_scale_tween.kill()
 	if not animate or not changed:
@@ -59,6 +82,57 @@ func set_selected(selected: bool, animate: bool) -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_scale_tween.tween_property(self, "scale", target, bounce_duration * 0.6)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var mouse: InputEventMouseButton = event as InputEventMouseButton
+	if mouse == null or not mouse.pressed:
+		return
+	if mouse.button_index == MOUSE_BUTTON_LEFT and clickable:
+		clicked.emit(slot_index)
+		accept_event()
+	elif mouse.button_index == MOUSE_BUTTON_RIGHT and is_interactive():
+		if Inventory.consume_slot(slot_index):
+			_bounce()
+		accept_event()
+
+
+func _bounce() -> void:
+	if _scale_tween != null:
+		_scale_tween.kill()
+	_scale_tween = create_tween()
+	_scale_tween.tween_property(self, "scale", _target_scale() * 0.9, bounce_duration * 0.4)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_scale_tween.tween_property(self, "scale", _target_scale(), bounce_duration * 0.6)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _set_hovered(hovered: bool) -> void:
+	if not is_interactive() or hovered == _hovered:
+		return
+	_hovered = hovered
+	_apply_style()
+	if _scale_tween != null:
+		_scale_tween.kill()
+	_scale_tween = create_tween()
+	_scale_tween.tween_property(self, "scale", _target_scale(), hover_duration)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _apply_style() -> void:
+	var style: StyleBox = normal_style
+	if _selected:
+		style = selected_style
+	elif _hovered and hover_style != null:
+		style = hover_style
+	add_theme_stylebox_override(&"panel", style)
+
+
+func _target_scale() -> Vector2:
+	var base: float = selected_scale if _selected else 1.0
+	if _hovered:
+		base += hover_scale_bonus
+	return Vector2.ONE * base
 
 
 func _update_pivot() -> void:

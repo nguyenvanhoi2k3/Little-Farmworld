@@ -143,6 +143,17 @@ func test_consume_selected_ignores_non_food() -> void:
 	assert_eq(_inventory.get_slot_qty(0), 1)
 
 
+func test_consume_slot_in_bag() -> void:
+	_inventory.set_slot(0, _tool, 1)
+	_inventory.set_slot(14, _berry, 2)
+	assert_true(_inventory.consume_slot(14), "Ăn được ô trong túi dù đang cầm dao")
+	assert_eq(_inventory.get_slot_qty(14), 1)
+	assert_true(_inventory.consume_slot(14))
+	assert_true(_inventory.is_slot_empty(14), "Ăn hết thì ô trống")
+	assert_false(_inventory.consume_slot(14))
+	assert_false(_inventory.consume_slot(0), "Dao không ăn được")
+
+
 func test_starting_items() -> void:
 	_inventory.give_starting_items()
 	assert_eq(_inventory.get_slot_item(0).id, &"machete")
