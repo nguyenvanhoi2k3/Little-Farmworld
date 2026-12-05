@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/world/spawn_marker.gd" id="4_marker"]
 [ext_resource type="Script" path="res://scripts/world/day_night_modulate.gd" id="5_daynight"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/world/resource_spawns.gd" id="7_spawns"]
 
 [sub_resource type="Gradient" id="Gradient_daynight"]
 offsets = PackedFloat32Array(0, 0.1, 0.525, 0.6, 0.675, 0.75, 1)
@@ -37,6 +38,7 @@ y_sort_enabled = true
 position = Vector2(2976, 1248)
 
 [node name="ResourceSpawns" type="Node2D" parent="." unique_id=1047066958]
+script = ExtResource("7_spawns")
 
 [node name="BerryBush" type="Node2D" parent="ResourceSpawns" unique_id=1613416073]
 

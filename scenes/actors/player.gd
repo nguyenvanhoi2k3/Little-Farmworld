@@ -51,6 +51,18 @@ extends CharacterBody2D
 ## Âm thanh khi ăn. Để trống thì không phát.
 @export var eat_sound: AudioStream
 
+@export_group("Harvest")
+## Thời gian chờ giữa hai lần hái/chém (giây).
+@export var action_cooldown: float = 0.35
+## Độ cúi khi hái tay (scale y của thân, 1 = không cúi).
+@export_range(0.6, 1.0, 0.01) var pick_squash: float = 0.82
+## Quãng lao về phía trước khi chém (pixel).
+@export var slash_lunge: float = 10.0
+## Góc xoay thân khi chém (độ).
+@export_range(0.0, 45.0, 1.0) var slash_degrees: float = 18.0
+## Tổng thời gian một động tác hái/chém (giây), nên ngắn hơn action_cooldown.
+@export var action_duration: float = 0.25
+
 @export_group("Camera")
 @export var camera_limit_left: int = -10000000
 @export var camera_limit_top: int = -10000000
@@ -72,6 +84,13 @@ var _lean: float = 0.0
 var _previous_velocity: Vector2 = Vector2.ZERO
 var _last_notice_msec: int = -100000
 var _chew_tween: Tween
+var _action_tween: Tween
+var _action_cooldown_left: float = 0.0
+var _highlighted: ResourceNode
+var _body_base_position: Vector2 = Vector2.ZERO
+var _shake_left: float = 0.0
+var _shake_duration: float = 0.0
+var _shake_strength: float = 0.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _body: Node2D = $Visual/Body
@@ -111,6 +130,8 @@ static func pick_nearest(origin: Vector2, candidates: Array[Node2D]) -> Node2D:
 
 func _ready() -> void:
 	EventBus.item_consumed.connect(play_eat_effect)
+	EventBus.screen_shake_requested.connect(start_screen_shake)
+	_body_base_position = _body.position
 	_pointer.rotation = facing.angle()
 	_update_interact_zone()
 	_apply_camera_limits()
@@ -140,16 +161,27 @@ func _physics_process(delta: float) -> void:
 
 	_update_interact_zone()
 	_update_visual(delta)
+	_action_cooldown_left = maxf(_action_cooldown_left - delta, 0.0)
+	_update_highlight()
+	_update_screen_shake(delta)
 	if show_debug:
 		queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"use_item") and not Inventory.is_bag_open():
+	if Inventory.is_bag_open():
+		return
+	if event.is_action_pressed(&"use_item"):
 		var item: ItemData = Inventory.get_selected_item()
 		if item != null and item.is_food():
 			var mouse_anchor: Rect2 = Rect2(get_viewport().get_mouse_position(), Vector2.ZERO)
 			EventBus.item_menu_requested.emit(Inventory.selected_hotbar_index, mouse_anchor)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"interact"):
+		_harvest_by_hand()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"use_tool"):
+		_use_held_tool()
 		get_viewport().set_input_as_handled()
 
 
@@ -173,6 +205,130 @@ func get_interact_target() -> Node2D:
 	for area: Area2D in _interact_zone.get_overlapping_areas():
 		candidates.append(area)
 	return pick_nearest(_interact_zone.global_position, candidates)
+
+
+## Tài nguyên còn hái được gần vùng tương tác nhất, hoặc null.
+func get_harvest_target() -> ResourceNode:
+	var candidates: Array[Node2D] = []
+	for area: Area2D in _interact_zone.get_overlapping_areas():
+		var node: ResourceNode = area.get_parent() as ResourceNode
+		if node != null and node.is_interactable():
+			candidates.append(node)
+	return pick_nearest(_interact_zone.global_position, candidates) as ResourceNode
+
+
+## Rung camera nhẹ: strength pixel, giảm dần trong duration giây.
+func start_screen_shake(strength: float, duration: float) -> void:
+	if duration <= 0.0:
+		return
+	_shake_strength = strength
+	_shake_duration = duration
+	_shake_left = duration
+
+
+func _harvest_by_hand() -> void:
+	var target: ResourceNode = get_harvest_target()
+	if target == null:
+		return
+	if target.data.required_tool != ResourceNodeData.Tool.HAND:
+		_notice_need_tool(target.data.required_tool)
+		return
+	if _action_cooldown_left > 0.0:
+		return
+	_hit(target, ResourceNodeData.Tool.HAND)
+
+
+func _use_held_tool() -> void:
+	var tool: ResourceNodeData.Tool = ResourceNodeData.tool_for_item(Inventory.get_selected_item())
+	var target: ResourceNode = get_harvest_target()
+	if tool == ResourceNodeData.Tool.HAND:
+		if target != null and target.data.required_tool != ResourceNodeData.Tool.HAND:
+			_notice_need_tool(target.data.required_tool)
+		return
+	if _action_cooldown_left > 0.0:
+		return
+	if target == null or target.data.required_tool != tool:
+		_action_cooldown_left = action_cooldown
+		_play_slash(facing)
+		return
+	_hit(target, tool)
+
+
+func _hit(target: ResourceNode, tool: ResourceNodeData.Tool) -> void:
+	var result: ResourceNode.HitResult = target.try_hit(tool, global_position)
+	if result == ResourceNode.HitResult.WRONG_TOOL:
+		_notice_need_tool(target.data.required_tool)
+		return
+	if result == ResourceNode.HitResult.UNAVAILABLE:
+		return
+	_action_cooldown_left = action_cooldown
+	if tool == ResourceNodeData.Tool.HAND:
+		_play_pick()
+	else:
+		var direction: Vector2 = global_position.direction_to(target.global_position)
+		_play_slash(facing if direction.is_zero_approx() else direction)
+
+
+func _notice_need_tool(tool: ResourceNodeData.Tool) -> void:
+	show_notice("Cần %s" % ResourceNodeData.tool_display_name(tool))
+
+
+func _reset_body_pose() -> void:
+	if _action_tween != null:
+		_action_tween.kill()
+	if _chew_tween != null:
+		_chew_tween.kill()
+	_body.position = _body_base_position
+	_body.rotation = 0.0
+	_body.scale = Vector2.ONE
+
+
+## Hái tay: cúi nhẹ rồi đứng lên.
+func _play_pick() -> void:
+	_reset_body_pose()
+	_action_tween = create_tween()
+	_action_tween.tween_property(_body, "scale", Vector2(1.06, pick_squash), action_duration * 0.4)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(_body, "scale", Vector2.ONE, action_duration * 0.6)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Chém: lao nhẹ về phía direction và xoay thân, rồi về chỗ cũ.
+func _play_slash(direction: Vector2) -> void:
+	_reset_body_pose()
+	var side: float = 1.0 if direction.x >= 0.0 else -1.0
+	var lunge_position: Vector2 = _body_base_position + direction.normalized() * slash_lunge
+	_action_tween = create_tween()
+	_action_tween.tween_property(_body, "position", lunge_position, action_duration * 0.35)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.parallel().tween_property(_body, "rotation", deg_to_rad(slash_degrees) * side, action_duration * 0.35)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(_body, "position", _body_base_position, action_duration * 0.65)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_action_tween.parallel().tween_property(_body, "rotation", 0.0, action_duration * 0.65)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+func _update_highlight() -> void:
+	var target: ResourceNode = get_harvest_target()
+	if target == _highlighted:
+		return
+	if is_instance_valid(_highlighted):
+		_highlighted.set_highlighted(false)
+	_highlighted = target
+	if target != null:
+		target.set_highlighted(true)
+
+
+func _update_screen_shake(delta: float) -> void:
+	if _shake_left <= 0.0:
+		return
+	_shake_left = maxf(_shake_left - delta, 0.0)
+	if _shake_left <= 0.0:
+		_camera.offset = Vector2.ZERO
+		return
+	var falloff: float = _shake_left / _shake_duration
+	_camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake_strength * falloff
 
 
 ## Hiện chữ ngắn trên đầu nhân vật, bay lên rồi mờ. Bỏ qua nếu vừa hiện chưa đủ notice_cooldown.

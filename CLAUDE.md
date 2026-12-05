@@ -1,6 +1,6 @@
 # Little Farmworld (tên tạm)
 Game nông trại sinh tồn, làng quê Việt. Godot 4.7, GDScript.
-Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.4
+Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.5
 
 ## Quy ước
 - GDScript có kiểu cho mọi biến, tham số, giá trị trả về.

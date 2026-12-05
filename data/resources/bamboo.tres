@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resource_node_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/drop_entry.gd" id="2_drop"]
+[ext_resource type="Resource" path="res://data/items/bamboo.tres" id="3_item"]
+[ext_resource type="PackedScene" path="res://scenes/objects/resources/bamboo.tscn" id="4_visual"]
+
+[sub_resource type="Resource" id="Resource_drop"]
+script = ExtResource("2_drop")
+item = ExtResource("3_item")
+min = 2
+max = 3
+chance = 1.0
+
+[resource]
+script = ExtResource("1_data")
+id = &"bamboo"
+display_name = "Lùm tre"
+hits_to_harvest = 3
+required_tool = 1
+stamina_cost = 3
+drops = Array[ExtResource("2_drop")]([SubResource("Resource_drop")])
+regrow_days = 0
+blocks_movement = true
+collision_radius = 24.0
+interact_radius = 34.0
+visual_scene = ExtResource("4_visual")
+hit_height = 40.0
+debris_color = Color(0.43, 0.67, 0.3, 1)
+sway_degrees = 2.0
+topples = true

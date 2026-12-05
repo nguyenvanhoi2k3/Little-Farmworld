@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resource_node_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/drop_entry.gd" id="2_drop"]
+[ext_resource type="Resource" path="res://data/items/wild_berry.tres" id="3_item"]
+[ext_resource type="PackedScene" path="res://scenes/objects/resources/berry_bush.tscn" id="4_visual"]
+[ext_resource type="PackedScene" path="res://scenes/objects/resources/berry_bush_depleted.tscn" id="5_depleted"]
+
+[sub_resource type="Resource" id="Resource_drop"]
+script = ExtResource("2_drop")
+item = ExtResource("3_item")
+min = 2
+max = 4
+chance = 1.0
+
+[resource]
+script = ExtResource("1_data")
+id = &"berry_bush"
+display_name = "Bụi quả dại"
+hits_to_harvest = 1
+required_tool = 0
+stamina_cost = 1
+drops = Array[ExtResource("2_drop")]([SubResource("Resource_drop")])
+regrow_days = 2
+blocks_movement = true
+collision_radius = 18.0
+interact_radius = 30.0
+visual_scene = ExtResource("4_visual")
+depleted_visual_scene = ExtResource("5_depleted")
+hit_height = 22.0
+debris_color = Color(0.36, 0.6, 0.27, 1)
+sway_degrees = 0.0
+topples = false

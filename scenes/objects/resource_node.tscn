@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/resource_node.gd" id="1_node"]
+
+[sub_resource type="Gradient" id="Gradient_debris"]
+offsets = PackedFloat32Array(0, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[node name="ResourceNode" type="Node2D"]
+script = ExtResource("1_node")
+
+[node name="Visual" type="Node2D" parent="."]
+physics_interpolation_mode = 2
+
+[node name="Body" type="StaticBody2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
+disabled = true
+
+[node name="InteractArea" type="Area2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+
+[node name="Debris" type="CPUParticles2D" parent="."]
+physics_interpolation_mode = 2
+z_index = 1
+emitting = false
+amount = 4
+lifetime = 0.45
+one_shot = true
+explosiveness = 1.0
+direction = Vector2(0, -1)
+spread = 55.0
+gravity = Vector2(0, 700)
+initial_velocity_min = 110.0
+initial_velocity_max = 190.0
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+scale_amount_min = 3.0
+scale_amount_max = 5.5
+color_ramp = SubResource("Gradient_debris")
