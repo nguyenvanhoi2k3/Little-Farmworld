@@ -57,3 +57,13 @@ func test_filled_slots_use_pointing_hand() -> void:
 		if Inventory.is_slot_empty(slot.slot_index):
 			continue
 		assert_eq(slot.mouse_default_cursor_shape, Control.CURSOR_POINTING_HAND, "Ô %d có đồ" % slot.slot_index)
+
+
+func test_drag_cursor_is_valid() -> void:
+	var ui: InventoryUI = add_child_autofree(INVENTORY_UI_SCENE.instantiate()) as InventoryUI
+	assert_not_null(ui.drag_cursor, "Có con trỏ bàn tay nắm khi kéo")
+	var size: Vector2 = ui.drag_cursor.get_size()
+	assert_true(size.x <= 256.0 and size.y <= 256.0, "Con trỏ tùy chỉnh tối đa 256px")
+	assert_true(Rect2(Vector2.ZERO, size).has_point(ui.drag_cursor_hotspot), "Hotspot nằm trong ảnh")
+	assert_has(InventoryUI.DRAG_CURSOR_SHAPES, Input.CURSOR_CAN_DROP)
+	assert_has(InventoryUI.DRAG_CURSOR_SHAPES, Input.CURSOR_FORBIDDEN)

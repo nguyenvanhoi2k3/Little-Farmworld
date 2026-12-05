@@ -10,6 +10,7 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - Số liệu cân bằng để trong .tres hoặc @export, không viết cứng.
 - Art tạm: hình khối có viền, mỗi vật một node riêng để thay sau.
 - Mọi thứ bấm được bằng chuột (nút, ô đồ, mũi tên ô số…) đặt con trỏ bàn tay: mouse_default_cursor_shape = CURSOR_POINTING_HAND.
+- Lúc kéo thả dùng con trỏ bàn tay nắm (art/placeholder/cursors/hand_grab.png, sinh bằng scripts/tools/generate_cursors.gd).
 - Chỉ làm đúng việc đang làm; ý tưởng mới ghi vào LATER.md.
 
 ## Signal

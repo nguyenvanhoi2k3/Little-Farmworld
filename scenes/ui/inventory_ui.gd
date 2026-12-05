@@ -5,9 +5,19 @@ extends Control
 ## Đóng bằng Tab, Esc hoặc nút X ở góc phải.
 
 const SLOT_SCENE: PackedScene = preload("res://scenes/ui/item_slot.tscn")
+## Kiểu con trỏ Godot dùng trong lúc kéo thả (thả được / không thả được / đang kéo).
+const DRAG_CURSOR_SHAPES: Array[Input.CursorShape] = [
+	Input.CURSOR_CAN_DROP,
+	Input.CURSOR_FORBIDDEN,
+	Input.CURSOR_DRAG,
+]
 
 @export var anim_duration: float = 0.15
 @export var slide_distance: float = 24.0
+## Con trỏ bàn tay đang nắm khi kéo ô đồ. Để trống thì dùng con trỏ hệ thống.
+@export var drag_cursor: Texture2D = preload("res://art/placeholder/cursors/hand_grab.png")
+## Điểm nhấn của con trỏ kéo (pixel tính từ góc trên trái ảnh).
+@export var drag_cursor_hotspot: Vector2 = Vector2(16.0, 13.0)
 
 var _slots: Array[ItemSlotUI] = []
 var _tween: Tween
@@ -22,6 +32,7 @@ var _open: bool = false
 func _ready() -> void:
 	visible = false
 	modulate.a = 0.0
+	_apply_drag_cursor()
 	for index: int in range(Inventory.HOTBAR_SIZE, Inventory.SLOT_COUNT):
 		_slots.append(_create_slot(_bag_grid, index, ""))
 	for index: int in Inventory.HOTBAR_SIZE:
@@ -39,6 +50,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _open and event.is_action_pressed(&"pause"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+func _apply_drag_cursor() -> void:
+	if drag_cursor == null:
+		return
+	for shape: Input.CursorShape in DRAG_CURSOR_SHAPES:
+		Input.set_custom_mouse_cursor(drag_cursor, shape, drag_cursor_hotspot)
 
 
 func is_open() -> bool:
