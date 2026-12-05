@@ -26,6 +26,7 @@ extends Button
 
 
 func _ready() -> void:
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 

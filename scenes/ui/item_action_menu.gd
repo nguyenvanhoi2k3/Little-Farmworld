@@ -185,6 +185,7 @@ func _add_amount_row(max_qty: int) -> void:
 	_amount_box.value = 1
 	_amount_box.select_all_on_focus = true
 	_amount_box.custom_minimum_size = Vector2(amount_box_width, 0.0)
+	_amount_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var line_edit: LineEdit = _amount_box.get_line_edit()
 	line_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line_edit.add_theme_stylebox_override(&"normal", _amount_box_style(amount_border_color))

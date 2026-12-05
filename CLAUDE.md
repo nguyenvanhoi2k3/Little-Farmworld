@@ -9,6 +9,7 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - Nội dung (item, tài nguyên, công thức, cây) là Resource .tres trong data/.
 - Số liệu cân bằng để trong .tres hoặc @export, không viết cứng.
 - Art tạm: hình khối có viền, mỗi vật một node riêng để thay sau.
+- Mọi thứ bấm được bằng chuột (nút, ô đồ, mũi tên ô số…) đặt con trỏ bàn tay: mouse_default_cursor_shape = CURSOR_POINTING_HAND.
 - Chỉ làm đúng việc đang làm; ý tưởng mới ghi vào LATER.md.
 
 ## Signal
