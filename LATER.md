@@ -1,3 +1,14 @@
 # Để sau
 
+## Âm thanh — làm ở bước đánh bóng
+
+- Nhạc nền theo buổi (sáng, chiều, đêm) và theo mùa; nhạc lễ hội, Tết.
+- Âm thanh môi trường nhiều lớp: sông chảy, gió tre, chim sáng, dế và ếch ban đêm, mưa, bão.
+- Bước chân khác nhau theo bề mặt (cát, cỏ, phù sa, gỗ).
+- Âm riêng theo vật liệu khi đánh (tre, gỗ, đá, lá).
+- Phối âm lượng các bus, cài đặt âm lượng trong menu.
+- Thay toàn bộ âm tạm bằng âm có bản quyền thương mại hoặc tự thu.
+
+## Khác
+
 - Bộ gõ tiếng Việt (UniKey/EVKey, kiểu Telex) chặn phím khi chơi: bấm D liên tục thành "dd" → "đ", game không nhận phím D. Cần: thông báo nhắc người chơi tắt bộ gõ (chuyển sang E) khi vào game, và màn hình cài đặt cho đổi phím.

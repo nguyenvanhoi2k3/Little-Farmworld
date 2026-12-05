@@ -16,6 +16,15 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - EventBus chỉ dành cho signal không thuộc riêng hệ thống nào.
 - GameClock: time_ticked(hour, minute), hour_passed(hour), phase_changed(phase), day_started(day), day_ended(day), time_scale_changed(time_scale).
 
+## Âm thanh
+- Mọi âm thanh phát qua AudioManager.play_sfx(id, position) — không tạo AudioStreamPlayer rải rác trong scene.
+- Mỗi khi làm một hành động hoặc sự kiện mới có thể có tiếng (đánh, nhặt, đặt, mở menu, đổi trạng thái…),
+  luôn gắn lời gọi play_sfx với id rõ nghĩa (snake_case, ví dụ chop_bamboo, pickup_item, place_structure),
+  kể cả khi chưa có file âm thanh.
+- Thêm id mới vào data/audio/sfx_table.tres (để trống file nếu chưa có) và liệt kê id mới trong báo cáo cuối mỗi việc.
+- Âm thanh hiện tại chỉ là âm tạm (gói Kenney CC0 trong audio/sfx/placeholder/).
+- Nhạc nền và âm thanh môi trường dài hạn KHÔNG làm cho tới bước đánh bóng.
+
 ## Lệnh
 - Chạy: godot --path .
 - Test: godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
