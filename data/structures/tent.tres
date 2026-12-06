@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StructureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/structure_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://data/items/tent.tres" id="2_item"]
+[ext_resource type="PackedScene" path="res://scenes/objects/tent.tscn" id="3_scene"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"tent"
+item = ExtResource("2_item")
+footprint = Vector2i(2, 2)
+scene = ExtResource("3_scene")
+dismantle_refund_ratio = 0.5
+max_count = 1

@@ -13,7 +13,10 @@ func test_pools_are_created_up_front() -> void:
 	for child: Node in AudioManager.get_children():
 		if child is AudioStreamPlayer or child is AudioStreamPlayer2D:
 			players += 1
-	assert_eq(players, AudioManager.positional_pool_size + AudioManager.global_pool_size)
+	assert_eq(
+		players,
+		AudioManager.positional_pool_size + AudioManager.global_pool_size + AudioManager.loop_pool_size
+	)
 
 
 func test_missing_file_is_skipped_silently() -> void:

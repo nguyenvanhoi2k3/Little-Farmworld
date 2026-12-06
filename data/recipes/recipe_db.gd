@@ -26,6 +26,15 @@ static func all_recipes() -> Array[RecipeData]:
 	return _sorted.duplicate()
 
 
+## Công thức đầu tiên làm ra item có id item_id, hoặc null.
+static func find_by_result(item_id: StringName) -> RecipeData:
+	_ensure_loaded()
+	for recipe: RecipeData in _sorted:
+		if recipe.result.id == item_id:
+			return recipe
+	return null
+
+
 static func by_category(category: RecipeData.Category) -> Array[RecipeData]:
 	_ensure_loaded()
 	var result: Array[RecipeData] = []

@@ -119,6 +119,12 @@ func is_interactable() -> bool:
 	return data != null and not harvested
 
 
+## Còn chiếm chỗ trên mặt đất không (chưa hái, hoặc đã hái nhưng còn gốc như bụi trụi, bãi sỏi).
+## Công trình không được đặt đè lên vật còn chiếm chỗ.
+func occupies_ground() -> bool:
+	return data != null and (not harvested or data.depleted_visual_scene != null)
+
+
 ## Nội dung nhãn gợi ý khi người chơi đang cầm held_item (xem InteractPrompt.show_prompt).
 ## Tay không dùng E; công cụ dùng use_tool; thiếu công cụ thì báo "Cần …" và available = false.
 func get_interact_prompt(held_item: ItemData) -> Dictionary:

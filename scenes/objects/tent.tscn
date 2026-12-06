@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/tent.gd" id="1_tent"]
+[ext_resource type="Script" path="res://scripts/placeholder/structure_placeholder.gd" id="2_art"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_back"]
+size = Vector2(120, 72)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side"]
+size = Vector2(34, 36)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 30.0
+
+[sub_resource type="Gradient" id="Gradient_dust"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.6, 1, 1, 1, 0)
+
+[node name="Tent" type="Node2D"]
+script = ExtResource("1_tent")
+prompt_height = 104.0
+
+[node name="Visual" type="Node2D" parent="."]
+physics_interpolation_mode = 2
+
+[node name="Roof" type="Node2D" parent="Visual"]
+use_parent_material = true
+script = ExtResource("2_art")
+kind = 3
+
+[node name="Door" type="Node2D" parent="Visual"]
+use_parent_material = true
+script = ExtResource("2_art")
+kind = 4
+
+[node name="Fringe" type="Node2D" parent="Visual"]
+use_parent_material = true
+position = Vector2(0, -86)
+script = ExtResource("2_art")
+kind = 5
+
+[node name="Body" type="StaticBody2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Back" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_back")
+
+[node name="Left" type="CollisionShape2D" parent="Body"]
+position = Vector2(-43, 34)
+shape = SubResource("RectangleShape2D_side")
+
+[node name="Right" type="CollisionShape2D" parent="Body"]
+position = Vector2(43, 34)
+shape = SubResource("RectangleShape2D_side")
+
+[node name="InteractArea" type="Area2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(0, 30)
+shape = SubResource("CircleShape2D_interact")
+
+[node name="Dust" type="CPUParticles2D" parent="."]
+physics_interpolation_mode = 2
+z_index = 1
+position = Vector2(0, 52)
+emitting = false
+amount = 16
+lifetime = 0.6
+one_shot = true
+explosiveness = 1.0
+emission_shape = 3
+emission_rect_extents = Vector2(60, 8)
+direction = Vector2(0, -1)
+spread = 80.0
+gravity = Vector2(0, 160)
+initial_velocity_min = 40.0
+initial_velocity_max = 90.0
+scale_amount_min = 3.0
+scale_amount_max = 6.0
+color = Color(0.76, 0.66, 0.48, 1)
+color_ramp = SubResource("Gradient_dust")
+
+[node name="ScreenNotifier" type="VisibleOnScreenNotifier2D" parent="."]
+rect = Rect2(-84, -104, 168, 176)

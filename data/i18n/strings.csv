@@ -57,3 +57,20 @@ STATION_CAMPFIRE_NEED,Cần đứng cạnh bếp lửa đang cháy,Stand next to
 KEYHINT_INVENTORY,Túi đồ,Bag
 KEYHINT_CRAFT,Chế tạo,Crafting
 KEYHINT_SPRINT,Chạy nhanh (giữ),Sprint (hold)
+KEYHINT_PLACE,{place}: đặt · {cancel}: hủy,{place}: place · {cancel}: cancel
+PLACE_BLOCKED_INVALID,Không đặt được,Cannot place this
+PLACE_BLOCKED_NO_GROUND,Không có đất để đặt,No ground here
+PLACE_BLOCKED_WATER,Không đặt trên nước được,Cannot build on water
+PLACE_BLOCKED_BUSH,Bụi rậm chắn mất rồi,A thicket is in the way
+PLACE_BLOCKED_OVERLAP,Đè lên vật khác,Something is in the way
+PLACE_BLOCKED_PLAYER,Đang đứng chắn chỗ này,You are standing in the way
+PLACE_BLOCKED_MAX_COUNT,Đã có đủ số lượng tối đa,Already built the maximum number
+PROMPT_HOLD_DISMANTLE,{action} · giữ: tháo,{action} · hold: dismantle
+CAMPFIRE_LIGHT,Nhóm lửa,Light fire
+CAMPFIRE_FEED,Thêm củi,Add firewood
+CAMPFIRE_BURNING,Lửa đang cháy,Fire is burning
+NOTICE_FIRE_FULL,Lửa đã đủ củi,The fire has enough wood
+NOTICE_NEED_TWIGS,Cần {count} cành khô,Need {count} dry twigs
+DISMANTLE_CONFIRM_FIRE,Giữ thêm lần nữa để dập lửa và tháo,Hold again to put out the fire and dismantle
+ACTION_SLEEP,Ngủ,Sleep
+NOTICE_NOT_SLEEPY,Chưa buồn ngủ,Not sleepy yet

@@ -1,6 +1,6 @@
 extends GutTest
 
-const STATION_SCENE: PackedScene = preload("res://scenes/objects/debug_station.tscn")
+const CAMPFIRE_DATA: CampfireData = preload("res://data/structures/campfire.tres")
 const BAMBOO: ItemData = preload("res://data/items/bamboo.tres")
 const BAMBOO_ROPE: ItemData = preload("res://data/items/bamboo_rope.tres")
 const TWIG: ItemData = preload("res://data/items/twig.tres")
@@ -13,11 +13,14 @@ const CAMPFIRE_RECIPE: RecipeData = preload("res://data/recipes/campfire.tres")
 const SNAIL_RECIPE: RecipeData = preload("res://data/recipes/grilled_snail.tres")
 
 var _crafter: Node2D
+var _next_anchor_x: int = 0
 
 
 func before_each() -> void:
 	Inventory.clear()
 	Crafting.reset()
+	Structures.reset()
+	_next_anchor_x = 0
 	_crafter = Node2D.new()
 	add_child_autofree(_crafter)
 	_crafter.global_position = Vector2(500.0, 500.0)
@@ -27,14 +30,22 @@ func before_each() -> void:
 func after_each() -> void:
 	Crafting.set_crafter(null)
 	Crafting.reset()
+	Structures.reset()
 	Inventory.give_starting_items()
 
 
-func _add_station(offset: Vector2, active: bool = true) -> DebugStation:
-	var station: DebugStation = STATION_SCENE.instantiate() as DebugStation
-	station.active = active
+## Bếp lửa thật (đặt qua Structures) tại vị trí crafter + offset. active = false thì đã tắt.
+func _add_station(offset: Vector2, active: bool = true) -> Campfire:
+	var anchor: Vector2i = Vector2i(_next_anchor_x, 0)
+	_next_anchor_x += 2
+	assert_true(Structures.place(CAMPFIRE_DATA, anchor), "Đặt được bếp lửa")
+	var uid: int = Structures.get_at(anchor)
+	if not active:
+		Structures.set_state(uid, {CampfireData.KEY_FUEL: 0.0})
+	var station: Campfire = CAMPFIRE_DATA.scene.instantiate() as Campfire
+	station.setup(CAMPFIRE_DATA, uid)
+	station.position = _crafter.global_position + offset
 	add_child_autofree(station)
-	station.global_position = _crafter.global_position + offset
 	return station
 
 
@@ -143,9 +154,9 @@ func test_cooking_needs_active_station_nearby() -> void:
 	)
 	_add_station(Vector2(Crafting.station_radius * 2.0, 0.0))
 	assert_false(Crafting.can_craft(SNAIL_RECIPE), "Bếp ở xa không tính")
-	var near: DebugStation = _add_station(Vector2(40.0, 0.0), false)
+	var near: Campfire = _add_station(Vector2(40.0, 0.0), false)
 	assert_false(Crafting.can_craft(SNAIL_RECIPE), "Bếp tắt không tính")
-	near.active = true
+	Structures.set_state(near.uid, CAMPFIRE_DATA.make_state())
 	assert_true(Crafting.craft(SNAIL_RECIPE))
 	assert_eq(Inventory.count(RAW_SNAIL), 1)
 	assert_eq(Inventory.count(GRILLED_SNAIL), 1)
@@ -159,7 +170,7 @@ func test_cooking_fails_without_crafter() -> void:
 
 
 func test_get_nearby_stations() -> void:
-	var near: DebugStation = _add_station(Vector2(50.0, 0.0))
+	var near: Campfire = _add_station(Vector2(50.0, 0.0))
 	_add_station(Vector2(300.0, 0.0))
 	_add_station(Vector2(0.0, 30.0), false)
 	var found: Array[Node2D] = Crafting.get_nearby_stations(_crafter.global_position)
@@ -168,8 +179,8 @@ func test_get_nearby_stations() -> void:
 	assert_eq(Crafting.get_nearby_stations(_crafter.global_position, 400.0).size(), 2)
 
 
-func test_debug_station_is_campfire_station() -> void:
-	var station: DebugStation = _add_station(Vector2.ZERO)
+func test_campfire_is_campfire_station() -> void:
+	var station: Campfire = _add_station(Vector2.ZERO)
 	assert_true(station.is_in_group(Crafting.STATION_GROUP))
 	assert_eq(station.get_station_id(), &"campfire")
 	assert_true(station.is_station_active())

@@ -73,6 +73,16 @@ extends CharacterBody2D
 ## Tổng thời gian một động tác hái/chém (giây), nên ngắn hơn action_cooldown.
 @export var action_duration: float = 0.25
 
+@export_group("Structure")
+## Giữ phím interact bao lâu thì tháo công trình (giây).
+@export var dismantle_hold_time: float = 1.0
+## Thả phím trước mốc này thì tính là bấm nhanh (nhóm lửa, ngủ…), giây. Sau mốc này mới hiện vòng tháo.
+@export var tap_max_time: float = 0.25
+## Sau lần hỏi lại (bếp đang cháy), giữ lần nữa trong khoảng này thì mới tháo (giây).
+@export var dismantle_confirm_window: float = 4.0
+## Độ lệch hướng văng của nguyên liệu hoàn lại khi tháo (radian).
+@export_range(0.0, 3.2, 0.05) var refund_spread: float = 1.2
+
 @export_group("Drink")
 @export var drink_text_color: Color = Color(0.55, 0.8, 1.0)
 
@@ -110,7 +120,11 @@ var _last_notice_msec: int = -100000
 var _chew_tween: Tween
 var _action_tween: Tween
 var _action_cooldown_left: float = 0.0
-var _highlighted: ResourceNode
+var _highlighted: Node2D
+var _hold_target: StructureNode
+var _hold_time: float = 0.0
+var _confirm_uid: int = 0
+var _confirm_until_msec: int = 0
 var _body_base_position: Vector2 = Vector2.ZERO
 var _shake_left: float = 0.0
 var _shake_duration: float = 0.0
@@ -138,6 +152,8 @@ var _hurt_tween: Tween
 @onready var _interact_shape: CollisionShape2D = $InteractZone/CollisionShape2D
 @onready var _camera: Camera2D = $Camera2D
 @onready var _prompt: InteractPrompt = $InteractPrompt
+@onready var _placer: StructurePlacer = $StructurePlacer
+@onready var _hold_ring: HoldRing = $HoldRing
 
 
 ## Tính velocity mới từ velocity hiện tại và hướng input.
@@ -224,6 +240,7 @@ func _physics_process(delta: float) -> void:
 	_update_visual(delta)
 	_action_cooldown_left = maxf(_action_cooldown_left - delta, 0.0)
 	_update_highlight()
+	_update_hold(delta)
 	_update_water_check(delta)
 	_update_prompt()
 	_update_screen_shake(delta)
@@ -246,8 +263,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.item_menu_requested.emit(Inventory.selected_hotbar_index, mouse_anchor)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"interact"):
-		_harvest_by_hand()
+		_on_interact_pressed()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_released(&"interact"):
+		_on_interact_released()
 	elif event.is_action_pressed(&"use_tool"):
 		_use_held_tool()
 		get_viewport().set_input_as_handled()
@@ -308,6 +327,43 @@ func get_interact_target() -> Node2D:
 	return pick_nearest(_interact_zone.global_position, candidates)
 
 
+## Vật để làm nổi và tương tác: tài nguyên còn hái được hoặc công trình, gần vùng tương tác nhất.
+## Chạy mỗi khung nên không gom ứng viên vào mảng mới, chỉ giữ vật gần nhất.
+func get_focus_target() -> Node2D:
+	var origin: Vector2 = _interact_zone.global_position
+	var nearest: Node2D = null
+	var nearest_distance: float = INF
+	for area: Area2D in _interact_zone.get_overlapping_areas():
+		var candidate: Node2D = area.get_parent() as Node2D
+		var resource: ResourceNode = candidate as ResourceNode
+		if resource != null:
+			if not resource.is_interactable():
+				continue
+		elif not candidate is StructureNode or candidate.is_queued_for_deletion():
+			continue
+		var distance: float = origin.distance_squared_to(candidate.global_position)
+		if distance < nearest_distance:
+			nearest = candidate
+			nearest_distance = distance
+	return nearest
+
+
+## Công trình đang được làm nổi (để tương tác hoặc tháo), hoặc null.
+func get_structure_target() -> StructureNode:
+	return _highlighted as StructureNode
+
+
+func get_placer() -> StructurePlacer:
+	return _placer
+
+
+## Đang giữ phím interact trên công trình (vòng tiến độ tháo).
+func get_hold_progress() -> float:
+	if _hold_target == null or dismantle_hold_time <= 0.0:
+		return 0.0
+	return clampf(_hold_time / dismantle_hold_time, 0.0, 1.0)
+
+
 ## Tài nguyên còn hái được gần vùng tương tác nhất, hoặc null.
 func get_harvest_target() -> ResourceNode:
 	var candidates: Array[Node2D] = []
@@ -338,6 +394,84 @@ func start_screen_shake(strength: float, duration: float) -> void:
 	_shake_left = duration
 
 
+func _on_interact_pressed() -> void:
+	var structure: StructureNode = get_focus_target() as StructureNode
+	if structure != null:
+		_hold_target = structure
+		_hold_time = 0.0
+		return
+	_harvest_by_hand()
+
+
+## Thả phím interact: giữ chưa tới tap_max_time thì là bấm nhanh (tương tác với công trình).
+func _on_interact_released() -> void:
+	var target: StructureNode = _hold_target
+	var held: float = _hold_time
+	_cancel_hold()
+	if target == null or not is_instance_valid(target) or is_menu_open():
+		return
+	if held <= tap_max_time:
+		target.interact(self)
+
+
+## Đếm thời gian giữ interact trên công trình; đủ dismantle_hold_time thì tháo.
+func _update_hold(delta: float) -> void:
+	if _hold_target == null:
+		return
+	if not is_instance_valid(_hold_target) or _hold_target != _highlighted or is_menu_open():
+		_cancel_hold()
+		return
+	_hold_time += delta
+	if _hold_time <= tap_max_time:
+		return
+	_hold_ring.show_progress(get_hold_progress(), _hold_target.get_prompt_position() + Vector2(0.0, -40.0))
+	if _hold_time >= dismantle_hold_time:
+		var target: StructureNode = _hold_target
+		_cancel_hold()
+		try_dismantle(target)
+
+
+func _cancel_hold() -> void:
+	_hold_target = null
+	_hold_time = 0.0
+	_hold_ring.hide_ring()
+
+
+## Tháo công trình: bếp đang cháy thì lần đầu chỉ hỏi lại, giữ lần nữa (trong
+## dismantle_confirm_window giây) mới dập lửa và tháo. Nguyên liệu hoàn lại rơi ra đất.
+## Trả true nếu đã tháo.
+func try_dismantle(target: StructureNode) -> bool:
+	if target == null or not Structures.has_structure(target.uid):
+		return false
+	var now: int = Time.get_ticks_msec()
+	if target.needs_dismantle_confirm():
+		var confirmed: bool = _confirm_uid == target.uid and now <= _confirm_until_msec
+		if not confirmed:
+			_confirm_uid = target.uid
+			_confirm_until_msec = now + int(dismantle_confirm_window * 1000.0)
+			_last_notice_msec = -100000
+			show_notice(tr(target.get_dismantle_confirm_key()))
+			return false
+	_confirm_uid = 0
+	var origin: Vector2 = target.global_position
+	target.before_dismantle()
+	var refund: Array[Dictionary] = Structures.dismantle(target.uid)
+	_spawn_refund(refund, origin)
+	AudioManager.play_sfx(&"dismantle_structure", origin)
+	return true
+
+
+func _spawn_refund(refund: Array[Dictionary], origin: Vector2) -> void:
+	var away: Vector2 = global_position.direction_to(origin)
+	if away.is_zero_approx():
+		away = Vector2.DOWN
+	for entry: Dictionary in refund:
+		var item: ItemData = entry[Inventory.KEY_ITEM]
+		for i: int in int(entry[Inventory.KEY_QTY]):
+			var direction: Vector2 = away.rotated(randf_range(-refund_spread, refund_spread))
+			Pickup.spawn(item, 1, origin, direction * randf_range(0.4, 0.8))
+
+
 func _harvest_by_hand() -> void:
 	var target: ResourceNode = get_harvest_target()
 	if target == null:
@@ -353,6 +487,9 @@ func _harvest_by_hand() -> void:
 
 
 func _use_held_tool() -> void:
+	var held: ItemData = Inventory.get_selected_item()
+	if held != null and held.is_placeable() and _placer.resume():
+		return
 	var tool: ResourceNodeData.Tool = ResourceNodeData.tool_for_item(Inventory.get_selected_item())
 	var target: ResourceNode = get_harvest_target()
 	if tool == ResourceNodeData.Tool.HAND:
@@ -498,14 +635,14 @@ func _play_slash(direction: Vector2) -> void:
 
 
 func _update_highlight() -> void:
-	var target: ResourceNode = get_harvest_target()
+	var target: Node2D = get_focus_target()
 	if target == _highlighted:
 		return
 	if is_instance_valid(_highlighted):
-		_highlighted.set_highlighted(false)
+		_highlighted.call(&"set_highlighted", false)
 	_highlighted = target
 	if target != null:
-		target.set_highlighted(true)
+		target.call(&"set_highlighted", true)
 
 
 ## Nhãn gợi ý phím trên vật đang được làm nổi; ẩn khi không có vật hoặc đang mở túi/menu chế tạo.
@@ -519,8 +656,8 @@ func _update_prompt() -> void:
 		else:
 			_prompt.hide_prompt()
 		return
-	var prompt: Dictionary = _highlighted.get_interact_prompt(Inventory.get_selected_item())
-	_prompt.show_prompt(prompt, _highlighted.get_prompt_position())
+	var prompt: Dictionary = _highlighted.call(&"get_interact_prompt", Inventory.get_selected_item())
+	_prompt.show_prompt(prompt, _highlighted.call(&"get_prompt_position"))
 
 
 ## Dò nước trước mặt theo nhịp water_check_interval (không dò mỗi khung).

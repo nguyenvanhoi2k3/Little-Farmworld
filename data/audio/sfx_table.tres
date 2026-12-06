@@ -7,6 +7,7 @@ script = ExtResource("1_table")
 sounds = Dictionary[StringName, AudioStream]({
 &"bag_close": null,
 &"bag_open": null,
+&"campfire_feed": null,
 &"chop_bamboo": null,
 &"chop_palm": null,
 &"craft_denied": null,
@@ -14,10 +15,14 @@ sounds = Dictionary[StringName, AudioStream]({
 &"craft_menu_close": null,
 &"craft_menu_open": null,
 &"craft_tab": null,
+&"dismantle_structure": null,
 &"drink_water": null,
 &"drop_item": null,
 &"eat_food": null,
 &"exhausted_breath": null,
+&"fire_crackle": null,
+&"fire_ignite": null,
+&"fire_out": null,
 &"hotbar_select": null,
 &"inspect_slot": null,
 &"low_health": null,
@@ -26,6 +31,7 @@ sounds = Dictionary[StringName, AudioStream]({
 &"pick_stone": null,
 &"pick_twig": null,
 &"pickup_item": null,
+&"place_denied": null,
 &"place_structure": null,
 &"player_hurt": null,
 &"resource_fall": null,
@@ -34,5 +40,6 @@ sounds = Dictionary[StringName, AudioStream]({
 &"sprint_start": null,
 &"stomach_growl": null,
 &"swing_machete": null,
+&"tent_rustle": null,
 &"throat_dry": null
 })

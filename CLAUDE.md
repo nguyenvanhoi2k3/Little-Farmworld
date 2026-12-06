@@ -1,6 +1,6 @@
 # Little Farmworld (tên tạm)
 Game nông trại sinh tồn, làng quê Việt. Godot 4.7, GDScript.
-Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.7
+Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang làm: 1.8
 
 ## Quy ước
 - GDScript có kiểu cho mọi biến, tham số, giá trị trả về.
@@ -45,6 +45,7 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - EventBus chỉ dành cho signal không thuộc riêng hệ thống nào.
 - GameClock: time_ticked(hour, minute), hour_passed(hour), phase_changed(phase), day_started(day), day_ended(day), time_scale_changed(time_scale).
 - PlayerStats: stats_changed(health, hunger, thirst, stamina), status_changed(status, active), got_sick, damaged(amount), health_depleted.
+- Structures: structure_placed(uid), structure_removed(uid), structure_state_changed(uid), structures_loaded, tent_used(uid), placement_mode_changed(data).
 
 ## Âm thanh
 - Mọi âm thanh phát qua AudioManager.play_sfx(id, position) — không tạo AudioStreamPlayer rải rác trong scene.

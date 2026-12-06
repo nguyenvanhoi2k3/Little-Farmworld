@@ -1,8 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/actors/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/placeholder/placeholder_shape.gd" id="2_shape"]
 [ext_resource type="PackedScene" path="res://scenes/ui/interact_prompt.tscn" id="3_prompt"]
+[ext_resource type="Script" path="res://scenes/actors/structure_placer.gd" id="4_placer"]
+[ext_resource type="Script" path="res://scenes/ui/hold_ring.gd" id="5_ring"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_feet"]
 radius = 10.0
@@ -53,3 +55,15 @@ position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
 [node name="InteractPrompt" parent="." instance=ExtResource("3_prompt")]
+
+[node name="StructurePlacer" type="Node2D" parent="."]
+top_level = true
+z_index = 50
+z_as_relative = false
+script = ExtResource("4_placer")
+
+[node name="HoldRing" type="Node2D" parent="."]
+top_level = true
+z_index = 100
+z_as_relative = false
+script = ExtResource("5_ring")

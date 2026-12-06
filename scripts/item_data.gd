@@ -25,13 +25,13 @@ enum Category {
 ## Xác suất bị đau bụng khi ăn (0–1), cho đồ ăn sống.
 @export_range(0.0, 1.0, 0.01) var sick_chance: float = 0.0
 
-@export_group("Placeable")
-## Scene đặt xuống thế giới (để trống cho tới khi làm phần xây dựng).
-@export var placeable_scene: PackedScene
-
-
 func is_food() -> bool:
 	return category == Category.FOOD
+
+
+## Đặt xuống thế giới được. Loại công trình tương ứng tra bằng StructureDB.for_item(item).
+func is_placeable() -> bool:
+	return category == Category.PLACEABLE
 
 
 ## Dòng mô tả tác dụng khi ăn count món, ví dụ "+8 no, +5 thể lực". Rỗng nếu không phải đồ ăn.

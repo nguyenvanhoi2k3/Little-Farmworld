@@ -2,7 +2,7 @@ extends GutTest
 
 const CRAFT_MENU_SCENE: PackedScene = preload("res://scenes/ui/craft_menu.tscn")
 const INVENTORY_UI_SCENE: PackedScene = preload("res://scenes/ui/inventory_ui.tscn")
-const STATION_SCENE: PackedScene = preload("res://scenes/objects/debug_station.tscn")
+const CAMPFIRE_DATA: CampfireData = preload("res://data/structures/campfire.tres")
 const BAMBOO: ItemData = preload("res://data/items/bamboo.tres")
 const BAMBOO_ROPE: ItemData = preload("res://data/items/bamboo_rope.tres")
 const PALM_LEAF: ItemData = preload("res://data/items/palm_leaf.tres")
@@ -27,6 +27,7 @@ func after_each() -> void:
 	Crafting.set_menu_open(false)
 	Crafting.set_crafter(null)
 	Crafting.reset()
+	Structures.reset()
 	Inventory.set_bag_open(false)
 	GameClock.resume()
 	Inventory.give_starting_items()
@@ -126,9 +127,12 @@ func test_cooking_tab_needs_station() -> void:
 	assert_true(menu.is_station_note_shown())
 	assert_eq(menu.get_reason_text(), "Cần đứng cạnh bếp lửa đang cháy")
 	menu.close()
-	var station: DebugStation = STATION_SCENE.instantiate() as DebugStation
+	Structures.reset()
+	assert_true(Structures.place(CAMPFIRE_DATA, Vector2i.ZERO))
+	var station: Campfire = CAMPFIRE_DATA.scene.instantiate() as Campfire
+	station.setup(CAMPFIRE_DATA, Structures.get_at(Vector2i.ZERO))
+	station.position = _crafter.global_position + Vector2(30.0, 0.0)
 	add_child_autofree(station)
-	station.global_position = _crafter.global_position + Vector2(30.0, 0.0)
 	menu.open()
 	assert_true(menu.is_tab_lit(RecipeData.Category.COOKING))
 	assert_false(menu.is_station_note_shown())
