@@ -557,7 +557,7 @@ func show_notice(text: String) -> bool:
 
 ## Hiệu ứng ăn: món ăn hiện trên đầu rồi thu nhỏ vào miệng, thân nhai nhóp nhép,
 ## chữ "+8 no, +5 thể lực" bay lên.
-func play_eat_effect(item: ItemData) -> void:
+func play_eat_effect(item: ItemData, count: int = 1) -> void:
 	if item == null:
 		return
 	var food: Sprite2D = Sprite2D.new()
@@ -577,7 +577,7 @@ func play_eat_effect(item: ItemData) -> void:
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	food_tween.tween_callback(food.queue_free)
 	food_tween.tween_callback(_chew)
-	var text: String = item.get_food_text()
+	var text: String = item.get_food_text(count)
 	if text.is_empty():
 		text = "Ăn %s" % item.display_name
 	_spawn_floating_text(text, eat_text_color, notice_height + 24.0)

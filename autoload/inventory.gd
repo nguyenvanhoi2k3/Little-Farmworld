@@ -231,14 +231,14 @@ func consume_selected() -> bool:
 	return consume_slot(selected_hotbar_index)
 
 
-## Ăn 1 món ở ô index (hotbar hoặc túi). Trả false nếu ô đó không phải đồ ăn.
-func consume_slot(index: int) -> bool:
+## Ăn count món ở ô index (hotbar hoặc túi) cùng lúc.
+## Trả false (và không đổi gì) nếu ô đó không phải đồ ăn hoặc không đủ count món.
+func consume_slot(index: int, count: int = 1) -> bool:
 	var item: ItemData = get_slot_item(index)
-	if item == null or not item.is_food():
+	if item == null or not item.is_food() or count <= 0 or get_slot_qty(index) < count:
 		return false
-	remove_from_slot(index, 1)
-	EventBus.item_consumed.emit(item)
-	print("Ăn %s: %s" % [item.display_name, item.get_food_text()])
+	remove_from_slot(index, count)
+	EventBus.item_consumed.emit(item, count)
 	return true
 
 

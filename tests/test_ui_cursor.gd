@@ -45,6 +45,8 @@ func test_action_menu_buttons_use_pointing_hand() -> void:
 	var menu: ItemActionMenu = MENU_SCENE.instantiate() as ItemActionMenu
 	holder.add_child(menu)
 	menu.open_for_slot(BERRY_SLOT, Rect2(Vector2(600.0, 600.0), Vector2(72.0, 72.0)))
+	_assert_clickables_use_hand(menu)
+	menu.show_drop_page()
 	assert_not_null(menu.get_amount_box())
 	_assert_clickables_use_hand(menu)
 

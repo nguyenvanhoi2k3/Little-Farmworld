@@ -202,16 +202,29 @@ func update_stamina(seconds: float) -> void:
 	_update_processing()
 
 
-## Ăn item: cộng no và thể lực. Đồ có sick_chance thì bốc thăm đau bụng.
-func eat(item: ItemData) -> void:
-	if item == null:
+## Số món item cần ăn để no đầy (ít nhất 1).
+func portions_to_fill(item: ItemData) -> int:
+	if item == null or item.hunger_restore <= 0:
+		return 1
+	return maxi(ceili((MAX_VALUE - hunger) / float(item.hunger_restore)), 1)
+
+
+## Ăn count món item cùng lúc: cộng no và thể lực.
+## Đồ có sick_chance thì bốc thăm đau bụng cho từng món (đau bụng tối đa một lần).
+func eat(item: ItemData, count: int = 1) -> void:
+	if item == null or count <= 0:
 		return
-	var new_stamina: float = stamina + item.stamina_restore
-	var sick: bool = item.sick_chance > 0.0 and _rng.randf() < item.sick_chance
+	var new_stamina: float = stamina + item.stamina_restore * count
+	var sick: bool = false
+	if item.sick_chance > 0.0:
+		for i: int in count:
+			if _rng.randf() < item.sick_chance:
+				sick = true
+				break
 	if sick:
 		new_stamina -= balance.sick_stamina_loss
 		_sick_minutes_left = maxf(balance.sick_duration_minutes, 0.0)
-	_apply(health, hunger + item.hunger_restore, thirst, new_stamina)
+	_apply(health, hunger + item.hunger_restore * count, thirst, new_stamina)
 	if sick:
 		got_sick.emit()
 
@@ -364,7 +377,7 @@ func _on_time_ticked(_hour: int, _minute: int) -> void:
 	if is_dehydrated():
 		loss += balance.dehydrated_health_loss_per_10_min * factor
 	var gain: float = 0.0
-	if loss <= 0.0 and hunger >= balance.well_fed_threshold and thirst >= balance.well_fed_threshold:
+	if loss <= 0.0:
 		gain = balance.health_regen_per_10_min * factor
 	var lost: float = minf(loss, health)
 	_apply(

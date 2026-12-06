@@ -4,10 +4,8 @@ extends Resource
 ## (PlayerStats đọc từ data/balance/survival_balance.tres).
 
 @export_group("Health")
-## Máu hồi sau mỗi 10 phút game, khi cả No và Nước từ well_fed_threshold trở lên.
+## Máu hồi sau mỗi 10 phút game, khi còn điểm No và còn điểm Nước (không đói lả, không mất nước).
 @export_range(0.0, 20.0, 0.1) var health_regen_per_10_min: float = 1.0
-## No và Nước đều từ mức này trở lên thì máu tự hồi.
-@export_range(0.0, 100.0, 1.0) var well_fed_threshold: float = 50.0
 ## Máu dưới mức này: trạng thái "Máu thấp", màn hình đỏ ở viền.
 @export_range(0.0, 100.0, 1.0) var low_health_threshold: float = 25.0
 

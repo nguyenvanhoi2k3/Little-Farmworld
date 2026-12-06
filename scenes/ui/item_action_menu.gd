@@ -1,16 +1,18 @@
 class_name ItemActionMenu
 extends Control
-## Menu nhỏ thao tác với một ô đồ (mở bằng chuột phải): "Ăn", vứt đồ, "Hủy"...
-## Ô có nhiều món: một dòng nhập số lượng + nút "Vứt", và nút "Vứt tất cả".
+## Menu nhỏ thao tác với một ô đồ (mở bằng chuột phải): "Ăn", "Ăn no", vứt đồ, "Hủy"...
+## "Ăn no" ăn một lần đủ số món để no đầy (không quá số món trong ô).
+## Ô có nhiều món: một nút "Vứt ra đất…" mở bảng gồm ô nhập số lượng + nút "Vứt",
+## và nút "Vứt tất cả". Ô một món thì vứt luôn.
 ## Nghe EventBus.item_menu_requested. Bấm ra ngoài hoặc Esc để đóng.
 
 const CANCEL_TEXT: String = "Hủy"
 const DROP_SINGLE_TEXT: String = "Vứt ra đất"
+const DROP_MANY_TEXT: String = "Vứt ra đất…"
 const DROP_AMOUNT_TEXT: String = "Vứt"
 const DROP_ALL_TEXT: String = "Vứt tất cả (%d)"
 const KEY_TEXT: String = "text"
 const KEY_CALLBACK: String = "callback"
-const KEY_AMOUNT_MAX: String = "amount_max"
 
 ## Khoảng cách giữa menu và ô được bấm (pixel).
 @export var gap: float = 10.0
@@ -93,20 +95,42 @@ func open_for_slot(slot_index: int, anchor: Rect2) -> void:
 	_title.text = item.display_name
 	_clear_buttons()
 	for action: Dictionary in actions:
-		if action.has(KEY_AMOUNT_MAX):
-			_add_amount_row(int(action[KEY_AMOUNT_MAX]))
-		else:
-			_add_button(action[KEY_TEXT], action[KEY_CALLBACK])
+		_add_button(action[KEY_TEXT], action[KEY_CALLBACK])
 	_add_button(CANCEL_TEXT, close)
 	visible = true
 	_place.call_deferred()
 	_focus_first_button.call_deferred()
 
 
+## Bảng vứt cho ô nhiều món: ô nhập số lượng + "Vứt", "Vứt tất cả", "Hủy".
+func show_drop_page() -> void:
+	if not visible or _item == null:
+		return
+	var qty: int = Inventory.get_slot_qty(_slot_index)
+	_clear_buttons()
+	_add_amount_row(qty)
+	_add_button(DROP_ALL_TEXT % qty, _drop.bind(qty))
+	_add_button(CANCEL_TEXT, close)
+	_place.call_deferred()
+	_focus_amount_box.call_deferred()
+
+
 func close() -> void:
 	visible = false
 	_slot_index = -1
 	_item = null
+
+
+## Bấm "Vứt ra đất…": đổi sang bảng vứt sau khi nút xử lý xong cú bấm.
+func _request_drop_page() -> void:
+	show_drop_page.call_deferred()
+
+
+func _focus_amount_box() -> void:
+	var box: SpinBox = get_amount_box()
+	if visible and box != null and box.is_inside_tree():
+		box.get_line_edit().grab_focus()
+		box.get_line_edit().select_all()
 
 
 func _focus_first_button() -> void:
@@ -120,15 +144,21 @@ func _actions_for(item: ItemData, qty: int) -> Array[Dictionary]:
 	if item.is_food():
 		actions.append({
 			KEY_TEXT: "Ăn  (%s)" % item.get_food_text(),
-			KEY_CALLBACK: _eat,
+			KEY_CALLBACK: _eat.bind(1),
 		})
+		var portions: int = mini(PlayerStats.portions_to_fill(item), qty)
+		if portions > 1:
+			actions.append({
+				KEY_TEXT: tr("MENU_EAT_FULL").format({
+					"count": portions,
+					"effect": item.get_food_text(portions),
+				}),
+				KEY_CALLBACK: _eat.bind(portions),
+			})
 	if qty > 1:
 		actions.append({
-			KEY_AMOUNT_MAX: qty,
-		})
-		actions.append({
-			KEY_TEXT: DROP_ALL_TEXT % qty,
-			KEY_CALLBACK: _drop.bind(qty),
+			KEY_TEXT: DROP_MANY_TEXT,
+			KEY_CALLBACK: _request_drop_page,
 		})
 	elif qty == 1:
 		actions.append({
@@ -153,13 +183,13 @@ func _drop_amount() -> void:
 	_drop(int(_amount_box.value))
 
 
-func _eat() -> void:
+func _eat(count: int) -> void:
 	var slot_index: int = _slot_index
 	var item: ItemData = _item
 	var anchor: Rect2 = _anchor
 	close()
-	if Inventory.consume_slot(slot_index) and anchor.has_area():
-		_spawn_floating_text(item.get_food_text(), anchor)
+	if Inventory.consume_slot(slot_index, count) and anchor.has_area():
+		_spawn_floating_text(item.get_food_text(count), anchor)
 
 
 func _add_button(text: String, callback: Callable, parent: Control = null) -> Button:

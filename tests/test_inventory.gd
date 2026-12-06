@@ -134,7 +134,18 @@ func test_consume_selected_food() -> void:
 	watch_signals(EventBus)
 	assert_true(_inventory.consume_selected())
 	assert_eq(_inventory.get_slot_qty(0), 2)
-	assert_signal_emitted_with_parameters(EventBus, "item_consumed", [_berry])
+	assert_signal_emitted_with_parameters(EventBus, "item_consumed", [_berry, 1])
+
+
+func test_consume_several_at_once() -> void:
+	_inventory.set_slot(14, _berry, 5)
+	watch_signals(EventBus)
+	assert_true(_inventory.consume_slot(14, 3))
+	assert_eq(_inventory.get_slot_qty(14), 2)
+	assert_signal_emit_count(EventBus, "item_consumed", 1, "Ăn 3 món một lần chỉ phát một signal")
+	assert_signal_emitted_with_parameters(EventBus, "item_consumed", [_berry, 3])
+	assert_false(_inventory.consume_slot(14, 3), "Không đủ món thì không ăn")
+	assert_eq(_inventory.get_slot_qty(14), 2)
 
 
 func test_consume_selected_ignores_non_food() -> void:

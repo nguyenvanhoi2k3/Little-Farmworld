@@ -56,9 +56,9 @@ func test_health_regens_when_fed_and_hydrated() -> void:
 	PlayerStats.set_values(50.0, 80.0, 80.0, 100.0)
 	_tick()
 	assert_almost_eq(PlayerStats.health, 51.0, 0.001)
-	PlayerStats.set_values(50.0, 40.0, 80.0, 100.0)
+	PlayerStats.set_values(50.0, 5.0, 5.0, 100.0)
 	_tick()
-	assert_almost_eq(PlayerStats.health, 50.0, 0.001, "No dưới 50 thì không hồi máu")
+	assert_almost_eq(PlayerStats.health, 51.0, 0.001, "Còn chút no và nước là máu vẫn hồi")
 
 
 func test_health_depleted_emitted_once() -> void:
@@ -87,6 +87,20 @@ func test_eat_adds_and_caps_at_100() -> void:
 	PlayerStats.eat(_make_food(8, 5))
 	assert_eq(PlayerStats.hunger, 100.0)
 	assert_eq(PlayerStats.stamina, 100.0)
+
+
+func test_eat_several_at_once() -> void:
+	PlayerStats.set_values(100.0, 50.0, 100.0, 40.0)
+	PlayerStats.eat(_make_food(8, 5), 3)
+	assert_almost_eq(PlayerStats.hunger, 74.0, 0.001)
+	assert_almost_eq(PlayerStats.stamina, 55.0, 0.001)
+
+
+func test_portions_to_fill() -> void:
+	PlayerStats.set_values(100.0, 70.0, 100.0, 100.0)
+	assert_eq(PlayerStats.portions_to_fill(_make_food(8, 0)), 4, "Cần 30 no: 4 món 8 no")
+	PlayerStats.set_values(100.0, 100.0, 100.0, 100.0)
+	assert_eq(PlayerStats.portions_to_fill(_make_food(8, 0)), 1, "No đầy vẫn ăn được 1 món")
 
 
 func test_drink_adds_thirst() -> void:

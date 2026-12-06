@@ -10,6 +10,7 @@ var _menu: ItemActionMenu
 
 
 func before_each() -> void:
+	PlayerStats.reset()
 	Inventory.give_starting_items()
 	Inventory.set_slot(BERRY_SLOT, BERRY, 3)
 	var holder: CanvasLayer = CanvasLayer.new()
@@ -20,6 +21,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Inventory.give_starting_items()
+	PlayerStats.reset()
 
 
 func test_right_click_request_opens_menu_without_eating() -> void:
@@ -30,7 +32,25 @@ func test_right_click_request_opens_menu_without_eating() -> void:
 	var texts: Array[String] = []
 	for button: Button in _menu.get_buttons():
 		texts.append(button.text)
-	assert_eq(texts, ["Ăn  (+8 no, +5 thể lực)", "Vứt", "Vứt tất cả (3)", "Hủy"])
+	assert_eq(texts, ["Ăn  (+8 no, +5 thể lực)", "Vứt ra đất…", "Hủy"], "No đầy thì không có Ăn no")
+
+
+func test_eat_full_eats_enough_to_fill() -> void:
+	TranslationServer.set_locale("vi")
+	PlayerStats.set_values(100.0, 84.0, 100.0, 100.0)
+	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	_press("Ăn no ×2  (+16 no, +10 thể lực)")
+	assert_eq(Inventory.get_slot_qty(BERRY_SLOT), 1, "Thiếu 16 no: ăn 2 quả 8 no")
+	assert_eq(PlayerStats.hunger, 100.0)
+	assert_false(_menu.is_open())
+
+
+func test_eat_full_never_more_than_stack() -> void:
+	TranslationServer.set_locale("vi")
+	PlayerStats.set_values(100.0, 10.0, 100.0, 100.0)
+	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	_press("Ăn no ×3  (+24 no, +15 thể lực)")
+	assert_true(Inventory.is_slot_empty(BERRY_SLOT))
 
 
 func test_eat_button_consumes_one_and_closes() -> void:
@@ -39,7 +59,7 @@ func test_eat_button_consumes_one_and_closes() -> void:
 	_menu.get_buttons()[0].pressed.emit()
 	assert_eq(Inventory.get_slot_qty(BERRY_SLOT), 2)
 	assert_false(_menu.is_open())
-	assert_signal_emitted_with_parameters(EventBus, "item_consumed", [BERRY])
+	assert_signal_emitted_with_parameters(EventBus, "item_consumed", [BERRY, 1])
 
 
 func test_cancel_button_closes_without_eating() -> void:
@@ -64,9 +84,19 @@ func _press(text: String) -> void:
 	fail_test("Không có nút '%s' trong %s" % [text, _button_texts()])
 
 
+func test_drop_button_opens_drop_page() -> void:
+	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	assert_null(_menu.get_amount_box(), "Menu chính chỉ có một nút vứt")
+	_press("Vứt ra đất…")
+	await get_tree().process_frame
+	assert_not_null(_menu.get_amount_box())
+	assert_eq(_button_texts(), ["Vứt", "Vứt tất cả (3)", "Hủy"])
+
+
 func test_drop_amount_from_stack() -> void:
 	watch_signals(Inventory)
 	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	_menu.show_drop_page()
 	var amount_box: SpinBox = _menu.get_amount_box()
 	assert_not_null(amount_box, "Ô nhiều món có ô nhập số lượng")
 	assert_eq(amount_box.value, 1.0, "Mặc định vứt 1")
@@ -81,6 +111,7 @@ func test_drop_amount_from_stack() -> void:
 func test_typed_amount_is_clamped_and_enter_drops() -> void:
 	watch_signals(Inventory)
 	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	_menu.show_drop_page()
 	var line_edit: LineEdit = _menu.get_amount_box().get_line_edit()
 	line_edit.text = "99"
 	line_edit.text_submitted.emit(line_edit.text)
@@ -91,6 +122,7 @@ func test_typed_amount_is_clamped_and_enter_drops() -> void:
 func test_drop_all() -> void:
 	watch_signals(Inventory)
 	_menu.open_for_slot(BERRY_SLOT, SLOT_RECT)
+	_menu.show_drop_page()
 	_press("Vứt tất cả (3)")
 	assert_true(Inventory.is_slot_empty(BERRY_SLOT))
 	assert_signal_emitted_with_parameters(Inventory, "item_dropped", [BERRY, 3])

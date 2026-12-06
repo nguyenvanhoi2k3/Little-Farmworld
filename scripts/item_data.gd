@@ -34,13 +34,13 @@ func is_food() -> bool:
 	return category == Category.FOOD
 
 
-## Dòng mô tả tác dụng khi ăn, ví dụ "+8 no, +5 thể lực". Rỗng nếu không phải đồ ăn.
-func get_food_text() -> String:
+## Dòng mô tả tác dụng khi ăn count món, ví dụ "+8 no, +5 thể lực". Rỗng nếu không phải đồ ăn.
+func get_food_text(count: int = 1) -> String:
 	if not is_food():
 		return ""
 	var parts: PackedStringArray = []
 	if hunger_restore != 0:
-		parts.append("%+d no" % hunger_restore)
+		parts.append("%+d no" % (hunger_restore * count))
 	if stamina_restore != 0:
-		parts.append("%+d thể lực" % stamina_restore)
+		parts.append("%+d thể lực" % (stamina_restore * count))
 	return ", ".join(parts)

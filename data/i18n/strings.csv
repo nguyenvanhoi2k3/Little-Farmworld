@@ -7,7 +7,7 @@ NOTICE_NOT_THIRSTY,Chưa khát,Not thirsty
 ACTION_DRINK,Uống,Drink
 DRINK_RESTORE,+{thirst} nước,+{thirst} water
 STATUS_WOUNDED,Máu thấp,Low health
-STATUS_WOUNDED_DESC,"Máu thấp. Ăn no, uống đủ nước thì máu tự hồi.",Low health. Stay fed and hydrated to recover.
+STATUS_WOUNDED_DESC,Máu thấp. Còn no và còn nước thì máu tự hồi dần.,Low health. Recovers slowly while you are not starving or dehydrated.
 STATUS_HUNGRY,Đói,Hungry
 STATUS_HUNGRY_DESC,Thể lực hồi chậm hơn. Ăn gì đó đi.,Stamina recovers slower. Eat something.
 STATUS_STARVING,Đói lả,Starving
@@ -20,3 +20,4 @@ STATUS_EXHAUSTED,Kiệt sức,Exhausted
 STATUS_EXHAUSTED_DESC,"Không chạy, không chặt hái được cho tới khi hồi sức.",Cannot sprint or gather until you recover.
 STATUS_SICK,Đau bụng,Stomach ache
 STATUS_SICK_DESC,Thể lực hồi chậm. Đừng ăn đồ sống.,Stamina recovers slower. Avoid raw food.
+MENU_EAT_FULL,Ăn no ×{count}  ({effect}),Eat until full ×{count}  ({effect})
