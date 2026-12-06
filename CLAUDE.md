@@ -59,4 +59,5 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - Chạy: godot --path .
 - Test: godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 - Vẽ lại ảnh tileset tạm: godot --headless --path . -s scripts/tools/generate_riverbank_tiles.gd
+- Vẽ lại icon tạm của nút phím tắt góc trái dưới: godot --headless --path . -s scripts/tools/generate_hud_icons.gd
 - Bản đồ bãi bồi: sửa data/maps/riverbank.txt, rồi trong editor chọn node Riverbank → bấm "Build map" → Ctrl+S.

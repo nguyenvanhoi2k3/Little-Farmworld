@@ -1,19 +1,12 @@
 class_name KeyHints
 extends HBoxContainer
-## Hàng nút phím tắt ở góc trái dưới màn hình: mỗi nút là một hình (túi, búa, giày)
+## Hàng nút phím tắt ở góc trái dưới màn hình: mỗi nút là một hình (túi, búa + cưa, giày)
 ## với ô tên phím bên trong (Tab, C, Shift). Rê chuột vào thì hiện tên chức năng.
 ## Bấm chuột vào nút = bấm phím đó (phát InputEventAction), nên túi đồ và menu chế tạo
 ## mở được cả bằng chuột lẫn bàn phím mà không cần biết tới nhau.
 ## Action giữ phím (chạy nhanh) chỉ hiện để người chơi biết, không bấm được.
 ## Tên phím đọc từ InputMap (đổi phím thì gọi refresh()); chữ mô tả là key dịch "KEYHINT_<ACTION>".
 ## Dựng một lần lúc vào cảnh, không cập nhật mỗi khung.
-
-## Hình của từng action.
-const ACTION_ICONS: Dictionary = {
-	&"inventory": HudButtonIcon.Kind.BAG,
-	&"craft": HudButtonIcon.Kind.CRAFT,
-	&"sprint": HudButtonIcon.Kind.SPRINT,
-}
 
 ## Các action hiện trên hàng, từ trái sang phải.
 @export var actions: Array[StringName] = [
@@ -26,25 +19,21 @@ const ACTION_ICONS: Dictionary = {
 	&"inventory",
 	&"craft",
 ]
+## Hình của từng action (ảnh tạm sinh bằng scripts/tools/generate_hud_icons.gd).
+@export var icons: Dictionary[StringName, Texture2D] = {
+	&"inventory": preload("res://art/placeholder/hud/bag.png"),
+	&"craft": preload("res://art/placeholder/hud/craft.png"),
+	&"sprint": preload("res://art/placeholder/hud/sprint.png"),
+}
 @export var button_size: Vector2 = Vector2(84.0, 84.0)
 ## Khoảng chừa quanh hình bên trong nút (trái, trên, phải, dưới; pixel).
-@export var icon_margins: Vector4 = Vector4(12.0, 5.0, 12.0, 25.0)
+@export var icon_margins: Vector4 = Vector4(8.0, 3.0, 8.0, 23.0)
 ## Nền ô tên phím bên trong nút.
 @export var keycap_style: StyleBox
 ## Nền ô chỉ để xem (không bấm được). Để trống thì dùng nền nút thường của theme.
 @export var badge_style: StyleBox
 @export var key_font_size: int = 14
 @export var key_color: Color = Color(1.0, 0.94, 0.82)
-@export var main_colors: Dictionary = {
-	HudButtonIcon.Kind.BAG: Color(0.86, 0.68, 0.42),
-	HudButtonIcon.Kind.CRAFT: Color(0.72, 0.5, 0.28),
-	HudButtonIcon.Kind.SPRINT: Color(0.9, 0.56, 0.24),
-}
-@export var accent_colors: Dictionary = {
-	HudButtonIcon.Kind.BAG: Color(0.55, 0.36, 0.2),
-	HudButtonIcon.Kind.CRAFT: Color(0.68, 0.7, 0.72),
-	HudButtonIcon.Kind.SPRINT: Color(0.98, 0.94, 0.84),
-}
 
 var _items: Dictionary[StringName, Control] = {}
 var _key_labels: Dictionary[StringName, Label] = {}
@@ -121,12 +110,11 @@ func _create_item(action: StringName, key_text: String) -> Control:
 	return item
 
 
-func _create_icon(action: StringName) -> HudButtonIcon:
-	var kind: HudButtonIcon.Kind = ACTION_ICONS.get(action, HudButtonIcon.Kind.BAG)
-	var icon: HudButtonIcon = HudButtonIcon.new()
-	icon.kind = kind
-	icon.main_color = main_colors.get(kind, icon.main_color)
-	icon.accent_color = accent_colors.get(kind, icon.accent_color)
+func _create_icon(action: StringName) -> TextureRect:
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = icons.get(action) as Texture2D
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	icon.offset_left = icon_margins.x
