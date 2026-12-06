@@ -33,3 +33,4 @@ prompt_height = 62.0
 debris_color = Color(0.36, 0.6, 0.27, 1)
 sway_degrees = 0.0
 topples = false
+hit_sfx = &"pick_berry"

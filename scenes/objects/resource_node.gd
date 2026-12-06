@@ -149,6 +149,7 @@ func try_hit(tool: ResourceNodeData.Tool, from_position: Vector2) -> HitResult:
 	hits_left = maxi(hits_left - 1, 0)
 	EventBus.stamina_spent.emit(data.stamina_cost)
 	print("Tốn %d thể lực (%s)" % [data.stamina_cost, data.display_name])
+	AudioManager.play_sfx(data.hit_sfx, global_position)
 	_play_hit_effect(from_position)
 	if hits_left > 0:
 		state_changed.emit(self)
@@ -362,10 +363,11 @@ func _play_harvest_effect(from_position: Vector2) -> void:
 		_effect_tween.tween_interval(shake_duration)
 		_effect_tween.tween_property(_visual, "rotation", deg_to_rad(topple_degrees) * side, topple_duration)\
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_effect_tween.tween_callback(_request_fall_shake)
+		_effect_tween.tween_callback(_on_topple_landed)
 		_effect_tween.tween_property(_visual, "modulate:a", 0.0, fade_duration)
 		_effect_tween.tween_callback(_apply_state)
 		return
+	AudioManager.play_sfx(data.harvest_sfx, global_position)
 	_effect_tween.tween_property(_visual, "scale", Vector2(1.15, 0.78), squash_duration)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if _depleted_visual != null:
@@ -377,8 +379,10 @@ func _play_harvest_effect(from_position: Vector2) -> void:
 	_effect_tween.tween_callback(_apply_state)
 
 
-func _request_fall_shake() -> void:
+## Tre/cọ đổ chạm đất: rung màn hình và phát tiếng đổ.
+func _on_topple_landed() -> void:
 	EventBus.screen_shake_requested.emit(fall_shake_strength, fall_shake_duration)
+	AudioManager.play_sfx(data.harvest_sfx, global_position)
 
 
 func _swap_to_depleted() -> void:

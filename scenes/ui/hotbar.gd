@@ -54,6 +54,7 @@ func _refresh() -> void:
 
 
 func _on_selected_changed(_index: int) -> void:
+	AudioManager.play_sfx(&"hotbar_select")
 	_update_selection(true)
 	_show_selected_name()
 

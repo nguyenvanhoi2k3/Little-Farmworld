@@ -31,3 +31,4 @@ prompt_height = 42.0
 debris_color = Color(0.62, 0.62, 0.6, 1)
 sway_degrees = 0.0
 topples = false
+hit_sfx = &"pick_stone"

@@ -34,10 +34,6 @@ const FULL_NOTICE: String = "Túi đầy"
 ## Điểm hút tính từ gốc người chơi (gần thân thay vì chân).
 @export var player_target_offset: Vector2 = Vector2(0.0, -16.0)
 
-@export_group("Sound")
-## Âm "pop" khi nhặt. Để trống thì không phát.
-@export var pop_sound: AudioStream
-
 var item: ItemData
 var qty: int = 1
 
@@ -173,7 +169,7 @@ func is_magnet_locked() -> bool:
 func _try_collect(player: Node2D) -> void:
 	var leftover: int = Inventory.add(item, qty)
 	if leftover < qty:
-		_play_pop()
+		AudioManager.play_sfx(&"pickup_item", global_position)
 	if leftover <= 0:
 		queue_free()
 		return
@@ -182,17 +178,6 @@ func _try_collect(player: Node2D) -> void:
 	_refresh_visual()
 	if player.has_method(&"show_notice"):
 		player.call(&"show_notice", FULL_NOTICE)
-
-
-func _play_pop() -> void:
-	if pop_sound == null:
-		return
-	var player: AudioStreamPlayer2D = AudioStreamPlayer2D.new()
-	player.stream = pop_sound
-	player.global_position = global_position
-	player.finished.connect(player.queue_free)
-	get_parent().add_child(player)
-	player.play()
 
 
 func _refresh_visual() -> void:

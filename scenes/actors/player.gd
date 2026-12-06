@@ -48,8 +48,6 @@ extends CharacterBody2D
 ## Độ cao món ăn hiện trên đầu (pixel).
 @export var eat_icon_height: float = 84.0
 @export var eat_text_color: Color = Color(0.6, 0.92, 0.5)
-## Âm thanh khi ăn. Để trống thì không phát.
-@export var eat_sound: AudioStream
 
 @export_group("Harvest")
 ## Thời gian chờ giữa hai lần hái/chém (giây).
@@ -233,6 +231,7 @@ func throw_dropped_item(item: ItemData, qty: int) -> Pickup:
 	var origin: Vector2 = global_position + facing * drop_distance
 	var pickup: Pickup = Pickup.spawn(item, qty, origin, facing * drop_strength)
 	pickup.require_player_to_leave()
+	AudioManager.play_sfx(&"drop_item", origin)
 	return pickup
 
 
@@ -315,6 +314,7 @@ func _play_pick() -> void:
 ## Chém: lao nhẹ về phía direction và xoay thân, rồi về chỗ cũ.
 func _play_slash(direction: Vector2) -> void:
 	_reset_body_pose()
+	AudioManager.play_sfx(&"swing_machete", global_position)
 	var side: float = 1.0 if direction.x >= 0.0 else -1.0
 	var lunge_position: Vector2 = _body_base_position + direction.normalized() * slash_lunge
 	_action_tween = create_tween()
@@ -395,12 +395,7 @@ func play_eat_effect(item: ItemData) -> void:
 	if text.is_empty():
 		text = "Ăn %s" % item.display_name
 	_spawn_floating_text(text, eat_text_color, notice_height + 24.0)
-	if eat_sound != null:
-		var sound: AudioStreamPlayer2D = AudioStreamPlayer2D.new()
-		sound.stream = eat_sound
-		sound.finished.connect(sound.queue_free)
-		add_child(sound)
-		sound.play()
+	AudioManager.play_sfx(&"eat_food", global_position)
 
 
 func _chew() -> void:

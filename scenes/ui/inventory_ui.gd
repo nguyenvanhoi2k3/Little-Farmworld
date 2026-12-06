@@ -85,6 +85,7 @@ func open() -> void:
 	visible = true
 	Inventory.set_bag_open(true)
 	GameClock.pause()
+	AudioManager.play_sfx(&"bag_open")
 	_animate(1.0, 0.0, false)
 
 
@@ -94,6 +95,7 @@ func close() -> void:
 	_open = false
 	Inventory.set_bag_open(false)
 	GameClock.resume()
+	AudioManager.play_sfx(&"bag_close")
 	_animate(0.0, slide_distance, true)
 
 

@@ -33,3 +33,4 @@ prompt_height = 34.0
 debris_color = Color(0.55, 0.47, 0.35, 1)
 sway_degrees = 0.0
 topples = false
+hit_sfx = &"pick_snail"

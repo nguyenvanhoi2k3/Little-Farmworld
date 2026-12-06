@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SfxTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/sfx_table.gd" id="1_table"]
+
+[resource]
+script = ExtResource("1_table")
+sounds = Dictionary[StringName, AudioStream]({
+&"bag_close": null,
+&"bag_open": null,
+&"chop_bamboo": null,
+&"chop_palm": null,
+&"drop_item": null,
+&"eat_food": null,
+&"hotbar_select": null,
+&"pick_berry": null,
+&"pick_snail": null,
+&"pick_stone": null,
+&"pick_twig": null,
+&"pickup_item": null,
+&"resource_fall": null,
+&"swing_machete": null
+})

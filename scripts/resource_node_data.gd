@@ -53,6 +53,12 @@ const TOOL_ITEM_IDS: Dictionary = {
 ## Tắt thì xẹp nhẹ rồi đổi sang hình đã hái.
 @export var topples: bool = false
 
+@export_group("Sound")
+## Id âm thanh mỗi lần đánh trúng (xem data/audio/sfx_table.tres).
+@export var hit_sfx: StringName = &""
+## Id âm thanh khi hái xong (tre, cọ: lúc đổ chạm đất). Để trống thì không phát.
+@export var harvest_sfx: StringName = &""
+
 
 func regrows() -> bool:
 	return regrow_days > 0
