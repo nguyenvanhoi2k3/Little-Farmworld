@@ -1,3 +1,22 @@
 keys,vi,en
-NOTICE_TOO_TIRED,"Mệt quá, cần ăn gì đó…","So tired, I need to eat something…"
+NOTICE_TOO_TIRED,"Mệt quá, nghỉ chút đã…","Too tired, need a rest…"
 NOTICE_SICK,Đau bụng quá…,My stomach hurts…
+NOTICE_CANT_RUN_THIRSTY,"Khát quá, không chạy nổi…",Too thirsty to run…
+NOTICE_NEED_LADLE,Cần gáo dừa để múc nước,Need a coconut ladle to scoop water
+NOTICE_NOT_THIRSTY,Chưa khát,Not thirsty
+ACTION_DRINK,Uống,Drink
+DRINK_RESTORE,+{thirst} nước,+{thirst} water
+STATUS_WOUNDED,Máu thấp,Low health
+STATUS_WOUNDED_DESC,"Máu thấp. Ăn no, uống đủ nước thì máu tự hồi.",Low health. Stay fed and hydrated to recover.
+STATUS_HUNGRY,Đói,Hungry
+STATUS_HUNGRY_DESC,Thể lực hồi chậm hơn. Ăn gì đó đi.,Stamina recovers slower. Eat something.
+STATUS_STARVING,Đói lả,Starving
+STATUS_STARVING_DESC,Mất máu dần và đi chậm lại.,Losing health and moving slower.
+STATUS_THIRSTY,Khát,Thirsty
+STATUS_THIRSTY_DESC,Không chạy nhanh được. Ra sông múc nước uống.,Cannot sprint. Drink water from the river.
+STATUS_DEHYDRATED,Mất nước,Dehydrated
+STATUS_DEHYDRATED_DESC,"Mất máu nhanh, không chạy được.",Losing health fast and cannot sprint.
+STATUS_EXHAUSTED,Kiệt sức,Exhausted
+STATUS_EXHAUSTED_DESC,"Không chạy, không chặt hái được cho tới khi hồi sức.",Cannot sprint or gather until you recover.
+STATUS_SICK,Đau bụng,Stomach ache
+STATUS_SICK_DESC,Thể lực hồi chậm. Đừng ăn đồ sống.,Stamina recovers slower. Avoid raw food.

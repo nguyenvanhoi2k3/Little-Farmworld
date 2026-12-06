@@ -7,7 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/item_action_menu.tscn" id="5_action_menu"]
 [ext_resource type="Script" path="res://scripts/placeholder/stat_icon.gd" id="6_stat_icon"]
 [ext_resource type="Script" path="res://scenes/ui/stat_bar.gd" id="7_stat_bar"]
-[ext_resource type="Script" path="res://scenes/ui/sick_overlay.gd" id="8_sick"]
+[ext_resource type="Script" path="res://scenes/ui/status_overlay.gd" id="8_overlay"]
+[ext_resource type="Script" path="res://scenes/ui/status_list.gd" id="9_status_list"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 16.0
@@ -24,6 +25,18 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
+
+[sub_resource type="Gradient" id="Gradient_hurt"]
+offsets = PackedFloat32Array(0.5, 1)
+colors = PackedColorArray(0.85, 0.08, 0.05, 0, 0.85, 0.08, 0.05, 0.4)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_hurt"]
+gradient = SubResource("Gradient_hurt")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1.05, 0.5)
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -112,35 +125,65 @@ theme_override_colors/font_color = Color(1, 0.7, 0.3, 1)
 theme_override_font_sizes/font_size = 16
 text = "x10"
 
-[node name="StatsPanel" type="PanelContainer" parent="."]
+[node name="LeftColumn" type="VBoxContainer" parent="."]
 offset_left = 24.0
 offset_top = 24.0
-offset_right = 324.0
-offset_bottom = 120.0
+offset_right = 344.0
+offset_bottom = 224.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="StatsPanel" type="PanelContainer" parent="LeftColumn"]
+layout_mode = 2
+size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_clock")
 
-[node name="Rows" type="VBoxContainer" parent="StatsPanel"]
+[node name="Rows" type="VBoxContainer" parent="LeftColumn/StatsPanel"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="HungerRow" type="HBoxContainer" parent="StatsPanel/Rows"]
+[node name="HealthRow" type="HBoxContainer" parent="LeftColumn/StatsPanel/Rows"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="HungerIcon" type="Control" parent="StatsPanel/Rows/HungerRow"]
+[node name="HealthIcon" type="Control" parent="LeftColumn/StatsPanel/Rows/HealthRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(34, 34)
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_stat_icon")
+kind = 2
+fill_color = Color(0.9, 0.25, 0.22, 1)
+
+[node name="HealthBar" type="Control" parent="LeftColumn/StatsPanel/Rows/HealthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_stat_bar")
+fill_color = Color(0.9, 0.25, 0.22, 1)
+
+[node name="HungerRow" type="HBoxContainer" parent="LeftColumn/StatsPanel/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="HungerIcon" type="Control" parent="LeftColumn/StatsPanel/Rows/HungerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("6_stat_icon")
 fill_color = Color(0.95, 0.55, 0.2, 1)
 
-[node name="HungerBar" type="Control" parent="StatsPanel/Rows/HungerRow"]
+[node name="HungerBar" type="Control" parent="LeftColumn/StatsPanel/Rows/HungerRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 22)
+custom_minimum_size = Vector2(220, 20)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -148,23 +191,47 @@ mouse_filter = 2
 script = ExtResource("7_stat_bar")
 fill_color = Color(0.95, 0.55, 0.2, 1)
 
-[node name="StaminaRow" type="HBoxContainer" parent="StatsPanel/Rows"]
+[node name="ThirstRow" type="HBoxContainer" parent="LeftColumn/StatsPanel/Rows"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="StaminaIcon" type="Control" parent="StatsPanel/Rows/StaminaRow"]
+[node name="ThirstIcon" type="Control" parent="LeftColumn/StatsPanel/Rows/ThirstRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(34, 34)
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_stat_icon")
+kind = 3
+fill_color = Color(0.35, 0.68, 1, 1)
+
+[node name="ThirstBar" type="Control" parent="LeftColumn/StatsPanel/Rows/ThirstRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_stat_bar")
+fill_color = Color(0.35, 0.68, 1, 1)
+
+[node name="StaminaRow" type="HBoxContainer" parent="LeftColumn/StatsPanel/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="StaminaIcon" type="Control" parent="LeftColumn/StatsPanel/Rows/StaminaRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("6_stat_icon")
 kind = 1
 fill_color = Color(0.78, 0.9, 0.25, 1)
 
-[node name="StaminaBar" type="Control" parent="StatsPanel/Rows/StaminaRow"]
+[node name="StaminaBar" type="Control" parent="LeftColumn/StatsPanel/Rows/StaminaRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 22)
+custom_minimum_size = Vector2(220, 20)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -172,10 +239,16 @@ mouse_filter = 2
 script = ExtResource("7_stat_bar")
 fill_color = Color(0.78, 0.9, 0.25, 1)
 
+[node name="StatusList" type="VBoxContainer" parent="LeftColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("9_status_list")
+
 [node name="SickOverlay" type="CanvasLayer" parent="."]
 layer = 5
 visible = false
-script = ExtResource("8_sick")
+script = ExtResource("8_overlay")
 
 [node name="Tint" type="ColorRect" parent="SickOverlay"]
 modulate = Color(1, 1, 1, 0)
@@ -186,6 +259,26 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.38, 0.78, 0.3, 0.16)
+
+[node name="HurtOverlay" type="CanvasLayer" parent="."]
+layer = 6
+visible = false
+script = ExtResource("8_overlay")
+status = 6
+fade_in_duration = 1.0
+fade_out_duration = 1.5
+flash_on_damage = true
+
+[node name="Tint" type="TextureRect" parent="HurtOverlay"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_hurt")
+expand_mode = 1
 
 [node name="Hotbar" parent="." instance=ExtResource("3_hotbar")]
 

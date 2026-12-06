@@ -9,17 +9,22 @@ sounds = Dictionary[StringName, AudioStream]({
 &"bag_open": null,
 &"chop_bamboo": null,
 &"chop_palm": null,
+&"drink_water": null,
 &"drop_item": null,
 &"eat_food": null,
 &"exhausted_breath": null,
 &"hotbar_select": null,
+&"low_health": null,
 &"pick_berry": null,
 &"pick_snail": null,
 &"pick_stone": null,
 &"pick_twig": null,
 &"pickup_item": null,
+&"player_hurt": null,
 &"resource_fall": null,
 &"sick": null,
+&"sprint_start": null,
 &"stomach_growl": null,
-&"swing_machete": null
+&"swing_machete": null,
+&"throat_dry": null
 })

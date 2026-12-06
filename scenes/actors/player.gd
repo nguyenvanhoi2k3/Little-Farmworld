@@ -18,6 +18,12 @@ extends CharacterBody2D
 @export_group("Interaction")
 ## Khoảng cách từ tâm thân tới tâm vùng tương tác (pixel).
 @export var interact_distance: float = 40.0
+## Bao lâu dò nước trước mặt một lần (giây), để hiện nhãn "Uống".
+@export var water_check_interval: float = 0.15
+## Độ cao nhãn "Uống" so với tâm ô nước trước mặt (pixel).
+@export var water_prompt_height: float = 28.0
+## Cỡ ô bản đồ: nhãn "Uống" bám tâm ô nước nên không nhảy theo từng bước chân.
+@export var water_tile_size: float = 64.0
 
 @export_group("Feel")
 ## Quãng đường cho một nhịp nhún khi đi (pixel). Nhỏ hơn = nhún dồn dập hơn.
@@ -67,6 +73,14 @@ extends CharacterBody2D
 ## Tổng thời gian một động tác hái/chém (giây), nên ngắn hơn action_cooldown.
 @export var action_duration: float = 0.25
 
+@export_group("Drink")
+@export var drink_text_color: Color = Color(0.55, 0.8, 1.0)
+
+@export_group("Hurt")
+## Màu thân nhân vật lúc bị mất máu.
+@export var hurt_color: Color = Color(1.0, 0.35, 0.3)
+@export var hurt_flash_duration: float = 0.35
+
 @export_group("Drop")
 ## Điểm thả đồ cách thân nhân vật theo hướng nhìn (pixel).
 @export var drop_distance: float = 20.0
@@ -105,6 +119,17 @@ var _speed_multiplier: float = 1.0
 var _tired: bool = false
 var _breath_amount_now: float = 0.0
 var _breath_period_now: float = 1.0
+var _can_sprint: bool = true
+var _sprinting: bool = false
+var _sprint_multiplier: float = 1.0
+var _near_water: bool = false
+var _has_ladle: bool = false
+var _water_check_left: float = 0.0
+var _water_anchor: Vector2 = Vector2.ZERO
+var _water_query: PhysicsPointQueryParameters2D
+var _drink_prompt: Dictionary = {}
+var _need_ladle_prompt: Dictionary = {}
+var _hurt_tween: Tween
 
 @onready var _visual: Node2D = $Visual
 @onready var _body: Node2D = $Visual/Body
@@ -131,6 +156,10 @@ static func compute_velocity(
 	return current.move_toward(direction * speed, accel * delta)
 
 
+const WATER_COLLISION_MASK: int = 16
+const LADLE_ID: StringName = &"coconut_ladle"
+
+
 ## Trả về node gần origin nhất trong danh sách, hoặc null nếu danh sách rỗng.
 static func pick_nearest(origin: Vector2, candidates: Array[Node2D]) -> Node2D:
 	var nearest: Node2D = null
@@ -147,12 +176,20 @@ func _ready() -> void:
 	EventBus.item_consumed.connect(play_eat_effect)
 	EventBus.screen_shake_requested.connect(start_screen_shake)
 	Inventory.item_dropped.connect(throw_dropped_item)
+	Inventory.inventory_changed.connect(_on_inventory_changed)
 	PlayerStats.stats_changed.connect(_on_stats_changed)
-	PlayerStats.exhausted.connect(_on_exhausted)
+	PlayerStats.status_changed.connect(_on_status_changed)
 	PlayerStats.got_sick.connect(_on_got_sick)
+	PlayerStats.damaged.connect(_on_damaged)
 	_breath_amount_now = breath_amount
 	_breath_period_now = breath_period
-	_on_stats_changed(PlayerStats.hunger, PlayerStats.stamina, PlayerStats.get_max_stamina())
+	_sprint_multiplier = PlayerStats.balance.sprint_speed_multiplier
+	_water_query = PhysicsPointQueryParameters2D.new()
+	_water_query.collision_mask = WATER_COLLISION_MASK
+	_drink_prompt = _make_prompt(&"interact", tr("ACTION_DRINK"), true)
+	_need_ladle_prompt = _make_prompt(&"", tr("NOTICE_NEED_LADLE"), false)
+	_refresh_from_stats()
+	_on_inventory_changed()
 	_body_base_position = _body.position
 	_pointer.rotation = facing.angle()
 	_update_interact_zone()
@@ -170,6 +207,7 @@ func _physics_process(delta: float) -> void:
 		)
 	if not input_direction.is_zero_approx():
 		facing = input_direction.normalized()
+	_update_sprint(input_direction)
 
 	velocity = compute_velocity(
 		velocity,
@@ -185,6 +223,7 @@ func _physics_process(delta: float) -> void:
 	_update_visual(delta)
 	_action_cooldown_left = maxf(_action_cooldown_left - delta, 0.0)
 	_update_highlight()
+	_update_water_check(delta)
 	_update_prompt()
 	_update_screen_shake(delta)
 	if show_debug:
@@ -206,6 +245,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"use_tool"):
 		_use_held_tool()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"sprint") and not _can_sprint:
+		_notice_cannot_sprint()
 
 
 func _draw() -> void:
@@ -220,9 +261,25 @@ func _draw() -> void:
 	draw_arc(zone_center, circle.radius, 0.0, TAU, 32, Color(1.0, 0.85, 0.2, 0.9), 2.0, true)
 
 
-## Tốc độ tối đa lúc này: max_speed nhân hệ số của PlayerStats (chậm lại khi đói lả).
+## Tốc độ tối đa lúc này: max_speed nhân hệ số của PlayerStats (chậm lại khi đói lả)
+## và hệ số chạy nhanh khi đang giữ phím chạy.
 func get_current_max_speed() -> float:
-	return max_speed * _speed_multiplier
+	var speed: float = max_speed * _speed_multiplier
+	if _sprinting:
+		speed *= _sprint_multiplier
+	return speed
+
+
+func is_sprinting() -> bool:
+	return _sprinting
+
+
+## Ô nước ngay trước mặt (vùng tương tác chạm lớp nước).
+func is_facing_water() -> bool:
+	if not is_inside_tree():
+		return false
+	_water_query.position = _interact_zone.global_position
+	return not get_world_2d().direct_space_state.intersect_point(_water_query, 1).is_empty()
 
 
 ## Đang thở dốc vì kiệt sức (cho tới khi có lại thể lực).
@@ -273,6 +330,8 @@ func start_screen_shake(strength: float, duration: float) -> void:
 func _harvest_by_hand() -> void:
 	var target: ResourceNode = get_harvest_target()
 	if target == null:
+		if is_facing_water():
+			_try_drink()
 		return
 	if target.data.required_tool != ResourceNodeData.Tool.HAND:
 		_notice_need_tool(target.data.required_tool)
@@ -317,13 +376,69 @@ func _hit(target: ResourceNode, tool: ResourceNodeData.Tool) -> void:
 		_play_slash(facing if direction.is_zero_approx() else direction)
 
 
-func _on_stats_changed(_hunger: float, _stamina: float, _max_stamina: float) -> void:
+## Múc nước sông bằng gáo dừa: cần gáo trong túi.
+func _try_drink() -> void:
+	if not _has_ladle:
+		show_notice(tr("NOTICE_NEED_LADLE"))
+		return
+	if _action_cooldown_left > 0.0:
+		return
+	if PlayerStats.thirst >= PlayerStats.MAX_VALUE:
+		show_notice(tr("NOTICE_NOT_THIRSTY"))
+		return
+	var amount: float = PlayerStats.balance.drink_thirst_restore
+	PlayerStats.drink(amount)
+	_action_cooldown_left = action_cooldown
+	_play_pick()
+	AudioManager.play_sfx(&"drink_water", _interact_zone.global_position)
+	_spawn_floating_text(tr("DRINK_RESTORE").format({"thirst": roundi(amount)}), drink_text_color, notice_height)
+
+
+func _update_sprint(input_direction: Vector2) -> void:
+	var wants_sprint: bool = not input_direction.is_zero_approx() and Input.is_action_pressed(&"sprint")
+	var sprinting: bool = wants_sprint and _can_sprint
+	if sprinting == _sprinting:
+		return
+	_sprinting = sprinting
+	PlayerStats.set_sprinting(sprinting)
+	if sprinting:
+		AudioManager.play_sfx(&"sprint_start", global_position)
+
+
+func _notice_cannot_sprint() -> void:
+	if PlayerStats.is_thirsty():
+		show_notice(tr("NOTICE_CANT_RUN_THIRSTY"))
+	else:
+		show_notice(tr("NOTICE_TOO_TIRED"))
+
+
+func _refresh_from_stats() -> void:
 	_speed_multiplier = PlayerStats.get_speed_multiplier()
+	_can_sprint = PlayerStats.can_sprint()
 	_tired = PlayerStats.is_exhausted()
 
 
-func _on_exhausted() -> void:
-	_tired = true
+func _on_stats_changed(_health: float, _hunger: float, _thirst: float, _stamina: float) -> void:
+	_refresh_from_stats()
+
+
+func _on_status_changed(_status: int, _active: bool) -> void:
+	_refresh_from_stats()
+
+
+func _on_inventory_changed() -> void:
+	_has_ladle = Inventory.has(ItemDB.get_item(LADLE_ID))
+
+
+## Mất máu: thân đỏ lên rồi trở lại, kêu đau.
+func _on_damaged(_amount: float) -> void:
+	AudioManager.play_sfx(&"player_hurt", global_position)
+	if _hurt_tween != null:
+		_hurt_tween.kill()
+	_body.modulate = hurt_color
+	_hurt_tween = create_tween()
+	_hurt_tween.tween_property(_body, "modulate", Color.WHITE, hurt_flash_duration)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _on_got_sick() -> void:
@@ -384,11 +499,39 @@ func _update_highlight() -> void:
 
 ## Nhãn gợi ý phím trên vật đang được làm nổi; ẩn khi không có vật hoặc đang mở túi.
 func _update_prompt() -> void:
-	if _highlighted == null or Inventory.is_bag_open():
+	if Inventory.is_bag_open():
 		_prompt.hide_prompt()
+		return
+	if _highlighted == null:
+		if _near_water:
+			_prompt.show_prompt(_drink_prompt if _has_ladle else _need_ladle_prompt, _water_anchor)
+		else:
+			_prompt.hide_prompt()
 		return
 	var prompt: Dictionary = _highlighted.get_interact_prompt(Inventory.get_selected_item())
 	_prompt.show_prompt(prompt, _highlighted.get_prompt_position())
+
+
+## Dò nước trước mặt theo nhịp water_check_interval (không dò mỗi khung).
+func _update_water_check(delta: float) -> void:
+	_water_check_left -= delta
+	if _water_check_left > 0.0:
+		return
+	_water_check_left = water_check_interval
+	_near_water = _highlighted == null and is_facing_water()
+	if _near_water:
+		var spot: Vector2 = _interact_zone.global_position
+		if water_tile_size > 0.0:
+			spot = (spot / water_tile_size).floor() * water_tile_size + Vector2.ONE * water_tile_size * 0.5
+		_water_anchor = spot + Vector2(0.0, -water_prompt_height)
+
+
+func _make_prompt(action: StringName, text: String, available: bool) -> Dictionary:
+	return {
+		InteractPrompt.KEY_ACTION: action,
+		InteractPrompt.KEY_TEXT: text,
+		InteractPrompt.KEY_AVAILABLE: available,
+	}
 
 
 func _update_screen_shake(delta: float) -> void:

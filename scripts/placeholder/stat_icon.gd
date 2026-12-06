@@ -1,12 +1,15 @@
 @tool
 class_name StatIcon
 extends Control
-## Biểu tượng tạm cho thanh chỉ số: bát cơm (Đói) và tia sét (Thể lực).
+## Biểu tượng tạm cho thanh chỉ số và ô trạng thái: trái tim (Máu), bát cơm (No),
+## giọt nước (Nước), tia sét (Thể lực).
 ## Vẽ bằng _draw(); hình được dựng sẵn khi đổi cỡ hoặc đổi màu, _draw chỉ vẽ lại.
 
 enum Kind {
 	RICE_BOWL,
 	LIGHTNING,
+	HEART,
+	DROP,
 }
 
 ## Tia sét trong khung 1 x 1.
@@ -20,6 +23,7 @@ const BOLT_POINTS: Array[Vector2] = [
 	Vector2(0.7, 0.04),
 ]
 const ARC_STEPS: int = 16
+const HEART_STEPS: int = 36
 
 @export var kind: Kind = Kind.RICE_BOWL:
 	set(value):
@@ -77,6 +81,10 @@ func _rebuild() -> void:
 			_build_bowl()
 		Kind.LIGHTNING:
 			_build_bolt()
+		Kind.HEART:
+			_build_heart()
+		Kind.DROP:
+			_build_drop()
 	_main_outline = _closed(_main_shape)
 	_rice_outline = _closed(_rice_shape)
 	queue_redraw()
@@ -104,6 +112,32 @@ func _build_bolt() -> void:
 	var origin: Vector2 = (size - Vector2(side, side)) * 0.5
 	for point: Vector2 in BOLT_POINTS:
 		_main_shape.append(origin + point * side)
+
+
+func _build_heart() -> void:
+	var side: float = minf(size.x, size.y)
+	if side <= 0.0:
+		return
+	var center: Vector2 = size * 0.5
+	var scale_factor: float = side / 34.0
+	for i: int in HEART_STEPS:
+		var t: float = TAU * float(i) / float(HEART_STEPS)
+		var x: float = 16.0 * pow(sin(t), 3.0)
+		var y: float = -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))
+		_main_shape.append(center + Vector2(x, y - 2.5) * scale_factor)
+
+
+func _build_drop() -> void:
+	var side: float = minf(size.x, size.y)
+	if side <= 0.0:
+		return
+	var origin: Vector2 = (size - Vector2(side, side)) * 0.5
+	var bulb_center: Vector2 = origin + Vector2(0.5, 0.62) * side
+	var radius: float = side * 0.3
+	_main_shape.append(origin + Vector2(0.5, 0.06) * side)
+	for i: int in ARC_STEPS + 1:
+		var angle: float = lerpf(-PI * 0.2, PI * 1.2, float(i) / float(ARC_STEPS))
+		_main_shape.append(bulb_center + Vector2.from_angle(angle) * radius)
 
 
 func _closed(points: PackedVector2Array) -> PackedVector2Array:

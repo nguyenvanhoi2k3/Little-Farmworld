@@ -44,6 +44,7 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - Signal của một hệ thống khai báo ngay trong autoload của hệ thống đó; nơi khác nghe trực tiếp (vd. GameClock.time_ticked).
 - EventBus chỉ dành cho signal không thuộc riêng hệ thống nào.
 - GameClock: time_ticked(hour, minute), hour_passed(hour), phase_changed(phase), day_started(day), day_ended(day), time_scale_changed(time_scale).
+- PlayerStats: stats_changed(health, hunger, thirst, stamina), status_changed(status, active), got_sick, damaged(amount), health_depleted.
 
 ## Âm thanh
 - Mọi âm thanh phát qua AudioManager.play_sfx(id, position) — không tạo AudioStreamPlayer rải rác trong scene.
