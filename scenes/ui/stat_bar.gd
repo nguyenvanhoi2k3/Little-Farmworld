@@ -89,17 +89,30 @@ func is_ghost_visible() -> bool:
 	return _ghost_alpha > 0.0 and _ghost_value > _value
 
 
+func get_ghost_value() -> float:
+	return _ghost_value
+
+
+## Vệt trắng: lần giảm đầu đứng yên ghost_delay giây ở chỗ cũ, rồi vừa co về giá trị mới vừa mờ.
+## Giảm tiếp khi vệt còn hiện thì vệt đuổi từ chỗ nó đang đứng tới giá trị mới (không quay về gốc).
 func _start_ghost() -> void:
-	var start: float = _value
-	if is_ghost_visible():
-		start = maxf(start, _ghost_value)
-	_ghost_value = start
+	var chasing: bool = is_ghost_visible()
+	if not chasing:
+		_ghost_value = _value
 	_set_ghost_alpha(1.0)
 	if _ghost_tween != null:
 		_ghost_tween.kill()
 	_ghost_tween = create_tween()
-	_ghost_tween.tween_interval(ghost_delay)
-	_ghost_tween.tween_method(_set_ghost_alpha, 1.0, 0.0, ghost_fade_duration)
+	if not chasing:
+		_ghost_tween.tween_interval(ghost_delay)
+	_ghost_tween.tween_method(_set_ghost_value, _ghost_value, _target, ghost_fade_duration)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_ghost_tween.parallel().tween_method(_set_ghost_alpha, 1.0, 0.0, ghost_fade_duration)
+
+
+func _set_ghost_value(value: float) -> void:
+	_ghost_value = value
+	queue_redraw()
 
 
 func _set_display_value(value: float) -> void:
