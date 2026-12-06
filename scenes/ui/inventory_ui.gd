@@ -1,7 +1,8 @@
 class_name InventoryUI
 extends Control
-## Màn hình túi đồ (phím Tab): lưới 20 ô túi và 10 ô hotbar bên dưới.
-## Kéo thả để sắp xếp. Khi mở: dừng đồng hồ, nhân vật không đi được.
+## Màn hình túi đồ (phím Tab): bên trái lưới 20 ô túi và 10 ô hotbar bên dưới,
+## bên phải bảng chi tiết của ô đang chọn (ItemDetailPanel) với các nút Ăn, Vứt…
+## Bấm (trái hoặc phải) vào ô để xem. Kéo thả để sắp xếp. Khi mở: dừng đồng hồ, nhân vật không đi được.
 ## Đóng bằng Tab, Esc hoặc nút X ở góc phải.
 
 const SLOT_SCENE: PackedScene = preload("res://scenes/ui/item_slot.tscn")
@@ -22,11 +23,13 @@ const DRAG_CURSOR_SHAPES: Array[Input.CursorShape] = [
 var _slots: Array[ItemSlotUI] = []
 var _tween: Tween
 var _open: bool = false
+var _inspected_index: int = -1
 
 @onready var _slide: Control = %Slide
 @onready var _bag_grid: GridContainer = %BagGrid
 @onready var _hotbar_row: GridContainer = %HotbarRow
 @onready var _close_button: Button = %CloseButton
+@onready var _detail: ItemDetailPanel = %Detail
 
 
 func _ready() -> void:
@@ -81,6 +84,8 @@ func open() -> void:
 	if _open:
 		return
 	_open = true
+	if _inspected_index < 0:
+		inspect_slot(Inventory.selected_hotbar_index)
 	_refresh()
 	visible = true
 	Inventory.set_bag_open(true)
@@ -113,10 +118,30 @@ func _animate(alpha: float, offset_y: float, hide_after: bool) -> void:
 		_tween.chain().tween_callback(hide)
 
 
+## Xem chi tiết ô index ở bảng bên phải.
+func inspect_slot(index: int) -> void:
+	_inspected_index = index
+	_detail.show_slot(index)
+	for slot: ItemSlotUI in _slots:
+		slot.set_inspected(slot.slot_index == index)
+	if not Inventory.is_slot_empty(index):
+		AudioManager.play_sfx(&"inspect_slot")
+
+
+func get_inspected_index() -> int:
+	return _inspected_index
+
+
+func get_detail() -> ItemDetailPanel:
+	return _detail
+
+
 func _create_slot(parent: Control, index: int, key_hint: String) -> ItemSlotUI:
 	var slot: ItemSlotUI = SLOT_SCENE.instantiate() as ItemSlotUI
 	parent.add_child(slot)
-	slot.setup(index, true, key_hint)
+	slot.setup(index, true, key_hint, true)
+	slot.right_click_selects = true
+	slot.clicked.connect(inspect_slot)
 	return slot
 
 

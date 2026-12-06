@@ -2,7 +2,9 @@ class_name ItemSlotUI
 extends PanelContainer
 ## Một ô hiển thị đồ của Inventory (dùng cho thanh công cụ và túi đồ).
 ## draggable: kéo thả để chuyển đồ. clickable: bấm để chọn (phát clicked).
-## Chuột phải vào ô có đồ: mở menu thao tác (EventBus.item_menu_requested).
+## Chuột phải vào ô có đồ: mở menu thao tác (EventBus.item_menu_requested),
+## hoặc chọn ô (phát clicked) nếu right_click_selects (trong túi đồ).
+## Ô đang được xem chi tiết trong túi đồ có viền riêng (set_inspected).
 ## Ô tương tác được thì có hiệu ứng hover, con trỏ bàn tay và tooltip.
 
 signal clicked(index: int)
@@ -10,6 +12,8 @@ signal clicked(index: int)
 @export var normal_style: StyleBox
 @export var hover_style: StyleBox
 @export var selected_style: StyleBox
+## Viền của ô đang được xem chi tiết trong túi đồ.
+@export var inspected_style: StyleBox
 @export var selected_scale: float = 1.12
 @export var bounce_scale: float = 1.24
 @export var bounce_duration: float = 0.18
@@ -20,8 +24,11 @@ signal clicked(index: int)
 var slot_index: int = -1
 var draggable: bool = false
 var clickable: bool = false
+## Chuột phải cũng chọn ô thay vì mở menu thao tác.
+var right_click_selects: bool = false
 
 var _selected: bool = false
+var _inspected: bool = false
 var _hovered: bool = false
 var _scale_tween: Tween
 
@@ -84,11 +91,25 @@ func set_selected(selected: bool, animate: bool) -> void:
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
+func set_inspected(inspected: bool) -> void:
+	if inspected == _inspected:
+		return
+	_inspected = inspected
+	_apply_style()
+
+
+func is_inspected() -> bool:
+	return _inspected
+
+
 func _gui_input(event: InputEvent) -> void:
 	var mouse: InputEventMouseButton = event as InputEventMouseButton
 	if mouse == null or not mouse.pressed:
 		return
 	if mouse.button_index == MOUSE_BUTTON_LEFT and clickable:
+		clicked.emit(slot_index)
+		accept_event()
+	elif mouse.button_index == MOUSE_BUTTON_RIGHT and right_click_selects:
 		clicked.emit(slot_index)
 		accept_event()
 	elif mouse.button_index == MOUSE_BUTTON_RIGHT and is_interactive():
@@ -111,7 +132,9 @@ func _set_hovered(hovered: bool) -> void:
 
 func _apply_style() -> void:
 	var style: StyleBox = normal_style
-	if _selected:
+	if _inspected and inspected_style != null:
+		style = inspected_style
+	elif _selected:
 		style = selected_style
 	elif _hovered and hover_style != null:
 		style = hover_style
@@ -158,6 +181,8 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	var payload: Dictionary = data
 	Inventory.move_slot(int(payload["slot_index"]), slot_index)
+	if clickable:
+		clicked.emit(slot_index)
 
 
 func _make_custom_tooltip(_for_text: String) -> Object:

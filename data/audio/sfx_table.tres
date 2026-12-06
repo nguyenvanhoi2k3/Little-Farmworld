@@ -14,6 +14,7 @@ sounds = Dictionary[StringName, AudioStream]({
 &"eat_food": null,
 &"exhausted_breath": null,
 &"hotbar_select": null,
+&"inspect_slot": null,
 &"low_health": null,
 &"pick_berry": null,
 &"pick_snail": null,

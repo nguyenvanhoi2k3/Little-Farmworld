@@ -21,3 +21,15 @@ STATUS_EXHAUSTED_DESC,"Không chạy, không chặt hái được cho tới khi 
 STATUS_SICK,Đau bụng,Stomach ache
 STATUS_SICK_DESC,Thể lực hồi chậm. Đừng ăn đồ sống.,Stamina recovers slower. Avoid raw food.
 MENU_EAT_FULL,Ăn no ×{count}  ({effect}),Eat until full ×{count}  ({effect})
+INV_HINT,Bấm vào ô để xem chi tiết · Kéo thả để sắp xếp · Tab hoặc Esc để đóng,Click a slot to see details · Drag to rearrange · Tab or Esc to close
+INV_SELECT_HINT,Chọn một ô để xem chi tiết,Select a slot to see details
+INV_QTY,Số lượng: {count},Amount: {count}
+INV_EAT,Ăn  ({effect}),Eat  ({effect})
+INV_DROP,Vứt,Drop
+INV_DROP_ALL,Vứt toàn bộ ({count}),Drop all ({count})
+INV_DROP_ONE,Vứt ra đất,Drop on the ground
+CATEGORY_FOOD,Đồ ăn,Food
+CATEGORY_MATERIAL,Vật liệu,Material
+CATEGORY_TOOL,Công cụ,Tool
+CATEGORY_SEED,Hạt giống,Seed
+CATEGORY_PLACEABLE,Đặt xuống được,Placeable

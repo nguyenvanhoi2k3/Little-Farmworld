@@ -39,6 +39,14 @@ func test_inventory_ui_buttons_use_pointing_hand() -> void:
 	_assert_clickables_use_hand(ui)
 
 
+func test_inventory_detail_buttons_use_pointing_hand() -> void:
+	var ui: InventoryUI = add_child_autofree(INVENTORY_UI_SCENE.instantiate()) as InventoryUI
+	ui.open()
+	ui.inspect_slot(BERRY_SLOT)
+	assert_not_null(ui.get_detail().get_amount_box())
+	_assert_clickables_use_hand(ui.get_detail())
+
+
 func test_action_menu_buttons_use_pointing_hand() -> void:
 	var holder: CanvasLayer = CanvasLayer.new()
 	add_child_autofree(holder)
