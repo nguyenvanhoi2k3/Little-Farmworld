@@ -13,6 +13,12 @@ extends Node2D
 @export var debug_spawn_count: int = 6
 ## Bán kính quanh người chơi để đặt vật rơi khi bấm F3 (pixel).
 @export var debug_spawn_radius: float = 120.0
+## Trạm chế tạo tạm đặt bằng F5 (chỉ bản debug). TODO việc 1.8: thay bằng bếp lửa thật.
+@export var debug_station_scene: PackedScene = preload("res://scenes/objects/debug_station.tscn")
+## Khoảng cách từ nhân vật tới chỗ đặt trạm tạm, theo hướng đang nhìn (pixel).
+@export var debug_station_distance: float = 64.0
+
+var _debug_station: Node2D
 
 
 func _ready() -> void:
@@ -31,6 +37,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_spawn_items"):
 		spawn_debug_pickups()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"debug_place_station"):
+		place_debug_station()
+		get_viewport().set_input_as_handled()
 
 
 ## Rải vài vật phẩm ngẫu nhiên quanh người chơi để thử nhặt đồ.
@@ -45,6 +54,19 @@ func spawn_debug_pickups() -> void:
 		var direction: Vector2 = Vector2.RIGHT.rotated(randf() * TAU)
 		var origin: Vector2 = player.global_position + direction * debug_spawn_radius
 		Pickup.spawn(item, amount, origin, direction * randf_range(0.3, 1.0))
+
+
+## Đặt (hoặc dời) trạm chế tạo tạm ngay trước mặt người chơi. TODO việc 1.8: thay bằng bếp lửa thật.
+func place_debug_station() -> Node2D:
+	var player: Player = get_node_or_null("Objects/Player") as Player
+	if player == null or debug_station_scene == null:
+		return null
+	if _debug_station == null or not is_instance_valid(_debug_station):
+		_debug_station = debug_station_scene.instantiate() as Node2D
+		get_node("Objects").add_child(_debug_station)
+	_debug_station.global_position = player.global_position + player.facing * debug_station_distance
+	AudioManager.play_sfx(&"place_structure", _debug_station.global_position)
+	return _debug_station
 
 
 func build_map() -> void:

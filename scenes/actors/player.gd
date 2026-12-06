@@ -76,6 +76,12 @@ extends CharacterBody2D
 @export_group("Drink")
 @export var drink_text_color: Color = Color(0.55, 0.8, 1.0)
 
+@export_group("Craft hint")
+## Chữ "Có thể làm: …" khi lần đầu đủ nguyên liệu cho một công thức.
+@export var craft_hint_color: Color = Color(1.0, 0.82, 0.4)
+## Thời gian chữ gợi ý bay lên rồi mờ (giây), lâu hơn thông báo thường cho kịp đọc.
+@export var craft_hint_duration: float = 2.5
+
 @export_group("Hurt")
 ## Màu thân nhân vật lúc bị mất máu.
 @export var hurt_color: Color = Color(1.0, 0.35, 0.3)
@@ -181,6 +187,8 @@ func _ready() -> void:
 	PlayerStats.status_changed.connect(_on_status_changed)
 	PlayerStats.got_sick.connect(_on_got_sick)
 	PlayerStats.damaged.connect(_on_damaged)
+	Crafting.recipe_hinted.connect(_on_recipe_hinted)
+	Crafting.set_crafter(self)
 	_breath_amount_now = breath_amount
 	_breath_period_now = breath_period
 	_sprint_multiplier = PlayerStats.balance.sprint_speed_multiplier
@@ -198,7 +206,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var input_direction: Vector2 = Vector2.ZERO
-	if not Inventory.is_bag_open():
+	if not is_menu_open():
 		input_direction = Input.get_vector(
 			&"move_left",
 			&"move_right",
@@ -230,8 +238,13 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 
 
+func _exit_tree() -> void:
+	if Crafting.get_crafter() == self:
+		Crafting.set_crafter(null)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if Inventory.is_bag_open():
+	if is_menu_open():
 		return
 	if event.is_action_pressed(&"use_item"):
 		var item: ItemData = Inventory.get_selected_item()
@@ -263,6 +276,11 @@ func _draw() -> void:
 
 ## Tốc độ tối đa lúc này: max_speed nhân hệ số của PlayerStats (chậm lại khi đói lả)
 ## và hệ số chạy nhanh khi đang giữ phím chạy.
+## Đang mở túi đồ hoặc menu chế tạo: nhân vật đứng yên, không nhận phím thao tác.
+func is_menu_open() -> bool:
+	return Inventory.is_bag_open() or Crafting.is_menu_open()
+
+
 func get_current_max_speed() -> float:
 	var speed: float = max_speed * _speed_multiplier
 	if _sprinting:
@@ -445,6 +463,16 @@ func _on_got_sick() -> void:
 	show_notice(tr("NOTICE_SICK"))
 
 
+## Lần đầu đủ nguyên liệu cho một công thức: "Có thể làm: Bếp lửa (C)", tên phím lấy từ InputMap.
+func _on_recipe_hinted(recipe: RecipeData) -> void:
+	var text: String = tr("CRAFT_HINT").format({
+		"name": tr(recipe.get_display_name()),
+		"key": InteractPrompt.action_key_text(&"craft"),
+	})
+	_spawn_floating_text(text, craft_hint_color, notice_height + 24.0, craft_hint_duration)
+	AudioManager.play_sfx(&"recipe_hint")
+
+
 func _notice_need_tool(tool: ResourceNodeData.Tool) -> void:
 	show_notice("Cần %s" % ResourceNodeData.tool_display_name(tool))
 
@@ -497,9 +525,9 @@ func _update_highlight() -> void:
 		target.set_highlighted(true)
 
 
-## Nhãn gợi ý phím trên vật đang được làm nổi; ẩn khi không có vật hoặc đang mở túi.
+## Nhãn gợi ý phím trên vật đang được làm nổi; ẩn khi không có vật hoặc đang mở túi/menu chế tạo.
 func _update_prompt() -> void:
-	if Inventory.is_bag_open():
+	if is_menu_open():
 		_prompt.hide_prompt()
 		return
 	if _highlighted == null:
@@ -597,7 +625,9 @@ func _chew() -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
-func _spawn_floating_text(text: String, color: Color, height: float) -> void:
+## duration < 0 = notice_duration.
+func _spawn_floating_text(text: String, color: Color, height: float, duration: float = -1.0) -> void:
+	var life: float = notice_duration if duration < 0.0 else duration
 	var label: Label = Label.new()
 	label.text = text
 	label.z_index = 100
@@ -610,10 +640,10 @@ func _spawn_floating_text(text: String, color: Color, height: float) -> void:
 	label.reset_size()
 	label.position = Vector2(-label.size.x * 0.5, -height)
 	var tween: Tween = label.create_tween().set_parallel(true)
-	tween.tween_property(label, "position:y", label.position.y - 28.0, notice_duration)\
+	tween.tween_property(label, "position:y", label.position.y - 28.0, life)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, "modulate:a", 0.0, notice_duration * 0.5)\
-		.set_delay(notice_duration * 0.5)
+	tween.tween_property(label, "modulate:a", 0.0, life * 0.5)\
+		.set_delay(life * 0.5)
 	tween.chain().tween_callback(label.queue_free)
 
 

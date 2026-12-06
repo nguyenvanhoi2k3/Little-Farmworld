@@ -10,6 +10,14 @@ signal bag_toggled(is_open: bool)
 ## Vừa vứt qty món item ra khỏi túi. Player nghe signal này để ném đồ ra đất.
 signal item_dropped(item: ItemData, qty: int)
 
+## Lý do trade() không đổi được.
+enum TradeProblem {
+	NONE,
+	INVALID,
+	MISSING_ITEMS,
+	NO_SPACE,
+}
+
 const SLOT_COUNT: int = 30
 const HOTBAR_SIZE: int = 10
 const KEY_ITEM: String = "item"
@@ -87,26 +95,7 @@ func set_slot(index: int, item: ItemData, qty: int) -> void:
 func add(item: ItemData, qty: int) -> int:
 	if item == null or qty <= 0:
 		return maxi(qty, 0)
-	var remaining: int = qty
-	for index: int in SLOT_COUNT:
-		if remaining == 0:
-			break
-		var slot: Dictionary = _slots[index]
-		if slot.is_empty() or not _same_item(slot[KEY_ITEM], item):
-			continue
-		var moved: int = mini(item.max_stack - int(slot[KEY_QTY]), remaining)
-		if moved <= 0:
-			continue
-		slot[KEY_QTY] = int(slot[KEY_QTY]) + moved
-		remaining -= moved
-	for index: int in SLOT_COUNT:
-		if remaining == 0:
-			break
-		if not _slots[index].is_empty():
-			continue
-		var moved: int = mini(item.max_stack, remaining)
-		_slots[index] = _make_slot(item, moved)
-		remaining -= moved
+	var remaining: int = _add_to(_slots, item, qty)
 	if remaining != qty:
 		inventory_changed.emit()
 	return remaining
@@ -114,15 +103,7 @@ func add(item: ItemData, qty: int) -> int:
 
 ## Số lượng tối đa của item còn cất thêm được.
 func space_for(item: ItemData) -> int:
-	if item == null:
-		return 0
-	var space: int = 0
-	for slot: Dictionary in _slots:
-		if slot.is_empty():
-			space += item.max_stack
-		elif _same_item(slot[KEY_ITEM], item):
-			space += maxi(item.max_stack - int(slot[KEY_QTY]), 0)
-	return space
+	return _space_in(_slots, item)
 
 
 func can_add(item: ItemData, qty: int = 1) -> bool:
@@ -134,18 +115,7 @@ func can_add(item: ItemData, qty: int = 1) -> bool:
 func remove(item: ItemData, qty: int) -> bool:
 	if item == null or qty <= 0 or count(item) < qty:
 		return false
-	var remaining: int = qty
-	for index: int in range(SLOT_COUNT - 1, -1, -1):
-		if remaining == 0:
-			break
-		var slot: Dictionary = _slots[index]
-		if slot.is_empty() or not _same_item(slot[KEY_ITEM], item):
-			continue
-		var taken: int = mini(int(slot[KEY_QTY]), remaining)
-		slot[KEY_QTY] = int(slot[KEY_QTY]) - taken
-		remaining -= taken
-		if int(slot[KEY_QTY]) <= 0:
-			_slots[index] = {}
+	_remove_from(_slots, item, qty)
 	inventory_changed.emit()
 	return true
 
@@ -171,14 +141,44 @@ func drop_from_slot(index: int, qty: int) -> bool:
 	return true
 
 
+## Đổi đồ trọn gói: bỏ đi removals rồi cất add_qty món add_item.
+## removals: mảng { "item": ItemData, "qty": int }. Chỉ đổi khi đủ đồ và túi đủ chỗ (tính cả chỗ
+## vừa trống ra sau khi bỏ nguyên liệu); không được thì trả false và không đổi gì.
+## Phát inventory_changed đúng một lần.
+func trade(removals: Array[Dictionary], add_item: ItemData, add_qty: int) -> bool:
+	if not can_trade(removals, add_item, add_qty):
+		return false
+	for removal: Dictionary in removals:
+		_remove_from(_slots, removal[KEY_ITEM], int(removal[KEY_QTY]))
+	_add_to(_slots, add_item, add_qty)
+	inventory_changed.emit()
+	return true
+
+
+func can_trade(removals: Array[Dictionary], add_item: ItemData, add_qty: int) -> bool:
+	return get_trade_problem(removals, add_item, add_qty) == TradeProblem.NONE
+
+
+## Lý do không đổi được (TradeProblem.NONE nếu đổi được). Thử trên bản sao, không đụng túi thật.
+func get_trade_problem(removals: Array[Dictionary], add_item: ItemData, add_qty: int) -> TradeProblem:
+	if add_item == null or add_qty <= 0:
+		return TradeProblem.INVALID
+	var copy: Array[Dictionary] = _copy_slots()
+	for removal: Dictionary in removals:
+		var item: ItemData = removal.get(KEY_ITEM) as ItemData
+		var qty: int = int(removal.get(KEY_QTY, 0))
+		if item == null or qty <= 0:
+			return TradeProblem.INVALID
+		if _count_in(copy, item) < qty:
+			return TradeProblem.MISSING_ITEMS
+		_remove_from(copy, item, qty)
+	if _space_in(copy, add_item) < add_qty:
+		return TradeProblem.NO_SPACE
+	return TradeProblem.NONE
+
+
 func count(item: ItemData) -> int:
-	if item == null:
-		return 0
-	var total: int = 0
-	for slot: Dictionary in _slots:
-		if not slot.is_empty() and _same_item(slot[KEY_ITEM], item):
-			total += int(slot[KEY_QTY])
-	return total
+	return _count_in(_slots, item)
 
 
 func has(item: ItemData, qty: int = 1) -> bool:
@@ -286,6 +286,75 @@ func from_dict(data: Dictionary) -> void:
 	selected_hotbar_index = clampi(int(data.get("selected", 0)), 0, HOTBAR_SIZE - 1)
 	inventory_changed.emit()
 	selected_changed.emit(selected_hotbar_index)
+
+
+func _copy_slots() -> Array[Dictionary]:
+	var copy: Array[Dictionary] = []
+	for slot: Dictionary in _slots:
+		copy.append(slot.duplicate())
+	return copy
+
+
+func _count_in(slots: Array[Dictionary], item: ItemData) -> int:
+	if item == null:
+		return 0
+	var total: int = 0
+	for slot: Dictionary in slots:
+		if not slot.is_empty() and _same_item(slot[KEY_ITEM], item):
+			total += int(slot[KEY_QTY])
+	return total
+
+
+func _space_in(slots: Array[Dictionary], item: ItemData) -> int:
+	if item == null:
+		return 0
+	var space: int = 0
+	for slot: Dictionary in slots:
+		if slot.is_empty():
+			space += item.max_stack
+		elif _same_item(slot[KEY_ITEM], item):
+			space += maxi(item.max_stack - int(slot[KEY_QTY]), 0)
+	return space
+
+
+## Bỏ qty món khỏi slots, lấy từ ô cuối trước (giữ đồ trên hotbar). Gọi khi đã chắc đủ.
+func _remove_from(slots: Array[Dictionary], item: ItemData, qty: int) -> void:
+	var remaining: int = qty
+	for index: int in range(slots.size() - 1, -1, -1):
+		if remaining == 0:
+			break
+		var slot: Dictionary = slots[index]
+		if slot.is_empty() or not _same_item(slot[KEY_ITEM], item):
+			continue
+		var taken: int = mini(int(slot[KEY_QTY]), remaining)
+		slot[KEY_QTY] = int(slot[KEY_QTY]) - taken
+		remaining -= taken
+		if int(slot[KEY_QTY]) <= 0:
+			slots[index] = {}
+
+
+## Cất qty món vào slots: gộp vào ô cùng loại, rồi ô trống. Trả số còn thừa.
+func _add_to(slots: Array[Dictionary], item: ItemData, qty: int) -> int:
+	var remaining: int = qty
+	for slot: Dictionary in slots:
+		if remaining == 0:
+			break
+		if slot.is_empty() or not _same_item(slot[KEY_ITEM], item):
+			continue
+		var moved: int = mini(item.max_stack - int(slot[KEY_QTY]), remaining)
+		if moved <= 0:
+			continue
+		slot[KEY_QTY] = int(slot[KEY_QTY]) + moved
+		remaining -= moved
+	for index: int in slots.size():
+		if remaining == 0:
+			break
+		if not slots[index].is_empty():
+			continue
+		var moved: int = mini(item.max_stack, remaining)
+		slots[index] = _make_slot(item, moved)
+		remaining -= moved
+	return remaining
 
 
 func _reset_slots() -> void:

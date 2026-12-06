@@ -46,6 +46,7 @@ func _ready() -> void:
 	EventBus.item_menu_requested.connect(open_for_slot)
 	Inventory.inventory_changed.connect(_on_inventory_changed)
 	Inventory.bag_toggled.connect(_on_bag_toggled)
+	Crafting.menu_toggled.connect(_on_bag_toggled)
 
 
 func _unhandled_input(event: InputEvent) -> void:

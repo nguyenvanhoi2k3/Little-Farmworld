@@ -3,7 +3,7 @@ extends Control
 ## Màn hình túi đồ (phím Tab): bên trái lưới 20 ô túi và 10 ô hotbar bên dưới,
 ## bên phải bảng chi tiết của ô đang chọn (ItemDetailPanel) với các nút Ăn, Vứt…
 ## Bấm (trái hoặc phải) vào ô để xem. Kéo thả để sắp xếp. Khi mở: dừng đồng hồ, nhân vật không đi được.
-## Đóng bằng Tab, Esc hoặc nút X ở góc phải.
+## Đóng bằng Tab, Esc hoặc nút X ở góc phải. Phím chế tạo (C) đóng túi và mở menu chế tạo.
 
 const SLOT_SCENE: PackedScene = preload("res://scenes/ui/item_slot.tscn")
 ## Kiểu con trỏ Godot dùng trong lúc kéo thả (thả được / không thả được / đang kéo).
@@ -43,7 +43,14 @@ func _ready() -> void:
 	Inventory.inventory_changed.connect(_refresh)
 	Inventory.selected_changed.connect(_on_selected_changed)
 	_close_button.pressed.connect(close)
+	Crafting.menu_toggled.connect(_on_craft_menu_toggled)
 	_refresh()
+
+
+## Mở menu chế tạo (phím C) thì đóng túi: hai bảng không mở cùng lúc.
+func _on_craft_menu_toggled(is_open: bool) -> void:
+	if is_open:
+		close()
 
 
 func _unhandled_input(event: InputEvent) -> void:

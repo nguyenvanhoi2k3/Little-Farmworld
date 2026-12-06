@@ -33,3 +33,26 @@ CATEGORY_MATERIAL,Vật liệu,Material
 CATEGORY_TOOL,Công cụ,Tool
 CATEGORY_SEED,Hạt giống,Seed
 CATEGORY_PLACEABLE,Đặt xuống được,Placeable
+CRAFT_TITLE,Chế tạo,Crafting
+CRAFT_CLOSE_TOOLTIP,Đóng,Close
+CRAFT_FOOTER,Bấm công thức để xem · {bag}: sang túi đồ · {craft} hoặc Esc: đóng,Click a recipe to see it · {bag}: switch to bag · {craft} or Esc: close
+CRAFT_TAB_BASIC,Cơ bản,Basic
+CRAFT_TAB_BUILDING,Xây dựng,Building
+CRAFT_TAB_COOKING,Nấu ăn,Cooking
+CRAFT_ROW_QTY,×{count},×{count}
+CRAFT_MAKES,Làm ra: {count},Makes: {count}
+CRAFT_INGREDIENTS,Nguyên liệu,Ingredients
+CRAFT_INGREDIENT_COUNT,{have}/{need},{have}/{need}
+CRAFT_STATION,Nơi làm: {station},Where: {station}
+CRAFT_STATION_HAND,Làm bằng tay,By hand
+CRAFT_MAKE_ONE,Làm,Craft
+CRAFT_MAKE_COUNT,Làm {count},Craft {count}
+CRAFT_MAKE_MAX,Làm tối đa ({count}),Craft max ({count})
+CRAFT_MISSING,Thiếu {items},Missing {items}
+CRAFT_MISSING_ITEM,{name} ×{count},{name} ×{count}
+CRAFT_BAG_FULL,"Túi đầy, không còn chỗ cho thành phẩm","Bag is full, no room for the result"
+CRAFT_LOCKED,Chưa biết cách làm món này,You have not learned this recipe yet
+CRAFT_INVALID,Công thức lỗi,Broken recipe
+CRAFT_HINT,Có thể làm: {name} ({key}),Can craft: {name} ({key})
+STATION_CAMPFIRE,Bếp lửa,Campfire
+STATION_CAMPFIRE_NEED,Cần đứng cạnh bếp lửa đang cháy,Stand next to a burning campfire

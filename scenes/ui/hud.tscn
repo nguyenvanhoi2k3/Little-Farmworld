@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scenes/ui/stat_bar.gd" id="7_stat_bar"]
 [ext_resource type="Script" path="res://scenes/ui/status_overlay.gd" id="8_overlay"]
 [ext_resource type="Script" path="res://scenes/ui/status_list.gd" id="9_status_list"]
+[ext_resource type="PackedScene" path="res://scenes/ui/craft_menu.tscn" id="10_craft"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 16.0
@@ -283,5 +284,8 @@ expand_mode = 1
 [node name="Hotbar" parent="." instance=ExtResource("3_hotbar")]
 
 [node name="InventoryUI" parent="." instance=ExtResource("4_inventory")]
+
+[node name="CraftMenu" parent="." node_paths=PackedStringArray("fly_target") instance=ExtResource("10_craft")]
+fly_target = NodePath("../Hotbar")
 
 [node name="ItemActionMenu" parent="." instance=ExtResource("5_action_menu")]

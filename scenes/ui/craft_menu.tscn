@@ -1,0 +1,300 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/craft_menu.gd" id="1_craft"]
+[ext_resource type="Script" path="res://scripts/placeholder/close_button.gd" id="2_close"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+bg_color = Color(0.2, 0.15, 0.11, 0.95)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.84, 0.66, 0.4, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_detail"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.13, 0.1, 0.07, 0.9)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.55, 0.4, 0.25, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_tabs"]
+
+[node name="CraftMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_craft")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.04, 0.03, 0.45)
+
+[node name="Slide" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Slide"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -640.0
+offset_top = -330.0
+offset_right = 640.0
+offset_bottom = 330.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Content" type="VBoxContainer" parent="Slide/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Slide/Panel/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Slide/Panel/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 28
+text = "CRAFT_TITLE"
+
+[node name="CloseButton" type="Button" parent="Slide/Panel/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "CRAFT_CLOSE_TOOLTIP"
+focus_mode = 0
+script = ExtResource("2_close")
+
+[node name="Body" type="HBoxContainer" parent="Slide/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Recipes" type="VBoxContainer" parent="Slide/Panel/Content/Body"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Tabs" type="HBoxContainer" parent="Slide/Panel/Content/Body/Recipes"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TabBasic" type="Button" parent="Slide/Panel/Content/Body/Recipes/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "CRAFT_TAB_BASIC"
+text_overrun_behavior = 3
+
+[node name="TabBuilding" type="Button" parent="Slide/Panel/Content/Body/Recipes/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "CRAFT_TAB_BUILDING"
+text_overrun_behavior = 3
+
+[node name="TabCooking" type="Button" parent="Slide/Panel/Content/Body/Recipes/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "CRAFT_TAB_COOKING"
+text_overrun_behavior = 3
+
+[node name="StationNote" type="Label" parent="Slide/Panel/Content/Body/Recipes"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Slide/Panel/Content/Body/Recipes"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RecipeList" type="VBoxContainer" parent="Slide/Panel/Content/Body/Recipes/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Detail" type="PanelContainer" parent="Slide/Panel/Content/Body"]
+custom_minimum_size = Vector2(360, 300)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_detail")
+
+[node name="Content" type="VBoxContainer" parent="Slide/Panel/Content/Body/Detail"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Slide/Panel/Content/Body/Detail/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="DetailIcon" type="TextureRect" parent="Slide/Panel/Content/Body/Detail/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Slide/Panel/Content/Body/Detail/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="DetailName" type="Label" parent="Slide/Panel/Content/Body/Detail/Content/Header/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="DetailMakes" type="Label" parent="Slide/Panel/Content/Body/Detail/Content/Header/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.66, 0.4, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="DetailDescription" type="Label" parent="Slide/Panel/Content/Body/Detail/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.85, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="IngredientsTitle" type="Label" parent="Slide/Panel/Content/Body/Detail/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.82, 0.66, 1)
+theme_override_font_sizes/font_size = 17
+text = "CRAFT_INGREDIENTS"
+
+[node name="Ingredients" type="VBoxContainer" parent="Slide/Panel/Content/Body/Detail/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="DetailStation" type="Label" parent="Slide/Panel/Content/Body/Detail/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.66, 0.4, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="Slide/Panel/Content/Body/Detail/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Reason" type="Label" parent="Slide/Panel/Content/Body/Detail/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.55, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="Actions" type="VBoxContainer" parent="Slide/Panel/Content/Body/Detail/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="MakeOne" type="Button" parent="Slide/Panel/Content/Body/Detail/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "CRAFT_MAKE_ONE"
+autowrap_mode = 3
+
+[node name="MakeBatch" type="Button" parent="Slide/Panel/Content/Body/Detail/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+autowrap_mode = 3
+
+[node name="MakeMax" type="Button" parent="Slide/Panel/Content/Body/Detail/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+autowrap_mode = 3
+
+[node name="Footer" type="Label" parent="Slide/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.72, 0.62, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 3

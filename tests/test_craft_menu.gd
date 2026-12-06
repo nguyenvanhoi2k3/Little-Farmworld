@@ -1,0 +1,168 @@
+extends GutTest
+
+const CRAFT_MENU_SCENE: PackedScene = preload("res://scenes/ui/craft_menu.tscn")
+const INVENTORY_UI_SCENE: PackedScene = preload("res://scenes/ui/inventory_ui.tscn")
+const STATION_SCENE: PackedScene = preload("res://scenes/objects/debug_station.tscn")
+const BAMBOO: ItemData = preload("res://data/items/bamboo.tres")
+const BAMBOO_ROPE: ItemData = preload("res://data/items/bamboo_rope.tres")
+const PALM_LEAF: ItemData = preload("res://data/items/palm_leaf.tres")
+const RAW_SNAIL: ItemData = preload("res://data/items/raw_snail.tres")
+const ROPE_RECIPE: RecipeData = preload("res://data/recipes/bamboo_rope.tres")
+const TENT_RECIPE: RecipeData = preload("res://data/recipes/tent.tres")
+const SNAIL_RECIPE: RecipeData = preload("res://data/recipes/grilled_snail.tres")
+
+var _crafter: Node2D
+
+
+func before_each() -> void:
+	TranslationServer.set_locale("vi")
+	Inventory.clear()
+	Crafting.reset()
+	_crafter = Node2D.new()
+	add_child_autofree(_crafter)
+	Crafting.set_crafter(_crafter)
+
+
+func after_each() -> void:
+	Crafting.set_menu_open(false)
+	Crafting.set_crafter(null)
+	Crafting.reset()
+	Inventory.set_bag_open(false)
+	GameClock.resume()
+	Inventory.give_starting_items()
+
+
+func _open_menu() -> CraftMenu:
+	var menu: CraftMenu = add_child_autofree(CRAFT_MENU_SCENE.instantiate()) as CraftMenu
+	menu.open()
+	return menu
+
+
+func test_open_pauses_clock_and_marks_menu_open() -> void:
+	var menu: CraftMenu = _open_menu()
+	assert_true(menu.is_open())
+	assert_true(Crafting.is_menu_open())
+	assert_true(GameClock.is_paused())
+	menu.close()
+	assert_false(Crafting.is_menu_open())
+	assert_false(GameClock.is_paused())
+
+
+func test_craft_menu_and_bag_never_open_together() -> void:
+	var bag: InventoryUI = add_child_autofree(INVENTORY_UI_SCENE.instantiate()) as InventoryUI
+	var menu: CraftMenu = add_child_autofree(CRAFT_MENU_SCENE.instantiate()) as CraftMenu
+	bag.open()
+	menu.open()
+	assert_false(bag.is_open(), "Mở chế tạo thì đóng túi")
+	assert_true(menu.is_open())
+	assert_true(GameClock.is_paused(), "Đồng hồ vẫn dừng khi chuyển bảng")
+	bag.open()
+	assert_false(menu.is_open(), "Mở túi thì đóng chế tạo")
+	assert_true(bag.is_open())
+	assert_true(GameClock.is_paused())
+
+
+func test_rows_lit_only_when_craftable() -> void:
+	Inventory.add(BAMBOO, 2)
+	var menu: CraftMenu = _open_menu()
+	assert_true(menu.is_row_lit(&"bamboo_rope"))
+	assert_false(menu.is_row_lit(&"tent"))
+	assert_false(menu.is_row_lit(&"campfire"))
+
+
+func test_detail_shows_have_over_need() -> void:
+	Inventory.add(BAMBOO, 3)
+	Inventory.add(PALM_LEAF, 10)
+	var menu: CraftMenu = _open_menu()
+	menu.select_recipe(TENT_RECIPE)
+	assert_eq(menu.get_tab(), RecipeData.Category.BUILDING, "Chọn lều thì sang tab Xây dựng")
+	assert_eq(menu.get_ingredient_counts(), ["3/6", "10/10", "0/4"] as Array[String])
+	assert_true(menu.is_ingredient_missing(0))
+	assert_false(menu.is_ingredient_missing(1))
+	assert_true(menu.is_ingredient_missing(2))
+
+
+func test_blocked_button_explains_and_keeps_items() -> void:
+	Inventory.add(BAMBOO, 1)
+	var menu: CraftMenu = _open_menu()
+	menu.select_recipe(ROPE_RECIPE)
+	for button: Button in menu.get_make_buttons():
+		assert_false(button.disabled, "%s vẫn bấm được" % button.name)
+	assert_string_contains(menu.get_reason_text(), "Thiếu")
+	menu.get_make_buttons()[0].pressed.emit()
+	assert_eq(Inventory.count(BAMBOO), 1, "Không trừ gì")
+	assert_string_contains(menu.get_reason_text(), "Tre")
+
+
+func test_make_buttons_craft_and_update_counts() -> void:
+	Inventory.add(BAMBOO, 13)
+	var menu: CraftMenu = _open_menu()
+	menu.select_recipe(ROPE_RECIPE)
+	assert_eq(menu.get_make_buttons()[2].text, "Làm tối đa (6)")
+	menu.get_make_buttons()[0].pressed.emit()
+	assert_eq(Inventory.count(BAMBOO_ROPE), 2)
+	assert_eq(menu.get_ingredient_counts(), ["11/2"] as Array[String], "Nguyên liệu cập nhật ngay")
+	menu.get_make_buttons()[1].pressed.emit()
+	assert_eq(Inventory.count(BAMBOO), 1)
+	assert_eq(Inventory.count(BAMBOO_ROPE), 12)
+	assert_eq(menu.get_make_buttons()[2].text, "Làm tối đa (0)")
+
+
+func test_make_max_uses_everything() -> void:
+	Inventory.add(BAMBOO, 9)
+	var menu: CraftMenu = _open_menu()
+	menu.select_recipe(ROPE_RECIPE)
+	menu.get_make_buttons()[2].pressed.emit()
+	assert_eq(Inventory.count(BAMBOO), 1)
+	assert_eq(Inventory.count(BAMBOO_ROPE), 8)
+
+
+func test_cooking_tab_needs_station() -> void:
+	Inventory.add(RAW_SNAIL, 1)
+	var menu: CraftMenu = _open_menu()
+	assert_false(menu.is_tab_lit(RecipeData.Category.COOKING), "Không có bếp thì tab Nấu ăn mờ")
+	menu.set_tab(RecipeData.Category.COOKING)
+	assert_eq(menu.get_selected_recipe(), SNAIL_RECIPE, "Vẫn xem được công thức")
+	assert_true(menu.is_station_note_shown())
+	assert_eq(menu.get_reason_text(), "Cần đứng cạnh bếp lửa đang cháy")
+	menu.close()
+	var station: DebugStation = STATION_SCENE.instantiate() as DebugStation
+	add_child_autofree(station)
+	station.global_position = _crafter.global_position + Vector2(30.0, 0.0)
+	menu.open()
+	assert_true(menu.is_tab_lit(RecipeData.Category.COOKING))
+	assert_false(menu.is_station_note_shown())
+	assert_true(menu.is_row_lit(&"grilled_snail"))
+
+
+func test_clickables_use_pointing_hand() -> void:
+	var menu: CraftMenu = _open_menu()
+	var checked: int = 0
+	for node: Node in menu.find_children("*", "BaseButton", true, false):
+		var button: BaseButton = node as BaseButton
+		checked += 1
+		assert_eq(
+			button.mouse_default_cursor_shape,
+			Control.CURSOR_POINTING_HAND,
+			"%s phải dùng con trỏ bàn tay" % menu.get_path_to(button)
+		)
+	assert_gt(checked, 7, "Có tab, dòng công thức và nút làm")
+
+
+func test_translation_keys_exist() -> void:
+	var keys: Array[String] = [
+		"CRAFT_TITLE",
+		"CRAFT_TAB_BASIC",
+		"CRAFT_TAB_BUILDING",
+		"CRAFT_TAB_COOKING",
+		"CRAFT_MAKE_ONE",
+		"CRAFT_MAKE_COUNT",
+		"CRAFT_MAKE_MAX",
+		"CRAFT_INGREDIENTS",
+		"CRAFT_FOOTER",
+		"CRAFT_HINT",
+		"STATION_CAMPFIRE",
+		"STATION_CAMPFIRE_NEED",
+	]
+	for key: String in keys:
+		assert_ne(tr(key), key, "Có key dịch %s" % key)

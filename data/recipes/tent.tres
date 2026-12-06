@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/recipe_ingredient.gd" id="2_ingredient"]
+[ext_resource type="Resource" path="res://data/items/tent.tres" id="3_result"]
+[ext_resource type="Resource" path="res://data/items/bamboo.tres" id="4_bamboo"]
+[ext_resource type="Resource" path="res://data/items/palm_leaf.tres" id="5_palm_leaf"]
+[ext_resource type="Resource" path="res://data/items/bamboo_rope.tres" id="6_bamboo_rope"]
+
+[sub_resource type="Resource" id="Resource_bamboo"]
+script = ExtResource("2_ingredient")
+item = ExtResource("4_bamboo")
+qty = 6
+
+[sub_resource type="Resource" id="Resource_palm_leaf"]
+script = ExtResource("2_ingredient")
+item = ExtResource("5_palm_leaf")
+qty = 10
+
+[sub_resource type="Resource" id="Resource_bamboo_rope"]
+script = ExtResource("2_ingredient")
+item = ExtResource("6_bamboo_rope")
+qty = 4
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"tent"
+result = ExtResource("3_result")
+result_qty = 1
+ingredients = Array[ExtResource("2_ingredient")]([SubResource("Resource_bamboo"), SubResource("Resource_palm_leaf"), SubResource("Resource_bamboo_rope")])
+station = &""
+category = 1
+sort_order = 10
