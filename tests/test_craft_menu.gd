@@ -166,10 +166,14 @@ func test_translation_keys_exist() -> void:
 		assert_ne(tr(key), key, "Có key dịch %s" % key)
 
 
-func test_key_hints_read_keys_from_input_map() -> void:
-	var hints: KeyHints = add_child_autofree(
+func _key_hints() -> KeyHints:
+	return add_child_autofree(
 		(load("res://scenes/ui/key_hints.tscn") as PackedScene).instantiate()
 	) as KeyHints
+
+
+func test_key_hints_read_keys_from_input_map() -> void:
+	var hints: KeyHints = _key_hints()
 	var entries: Array[String] = hints.get_entries()
 	assert_eq(entries.size(), 3)
 	assert_eq(entries[0], "%s|KEYHINT_INVENTORY" % InteractPrompt.action_key_text(&"inventory"))
@@ -179,3 +183,29 @@ func test_key_hints_read_keys_from_input_map() -> void:
 	for action: StringName in hints.actions:
 		var key: String = KeyHints.label_key(action)
 		assert_ne(tr(key), key, "Có key dịch %s" % key)
+
+
+func test_key_hint_buttons_are_clickable_except_hold_actions() -> void:
+	var hints: KeyHints = _key_hints()
+	assert_true(hints.get_item(&"inventory") is Button)
+	assert_true(hints.get_item(&"craft") is Button)
+	assert_false(hints.get_item(&"sprint") is BaseButton, "Chạy nhanh là giữ phím, không bấm chuột")
+	for action: StringName in [&"inventory", &"craft"]:
+		assert_eq(
+			hints.get_item(action).mouse_default_cursor_shape,
+			Control.CURSOR_POINTING_HAND,
+			"Nút %s dùng con trỏ bàn tay" % action
+		)
+
+
+func test_clicking_key_hint_opens_menus() -> void:
+	var hints: KeyHints = _key_hints()
+	var bag: InventoryUI = add_child_autofree(INVENTORY_UI_SCENE.instantiate()) as InventoryUI
+	var menu: CraftMenu = add_child_autofree(CRAFT_MENU_SCENE.instantiate()) as CraftMenu
+	(hints.get_item(&"inventory") as Button).pressed.emit()
+	await wait_process_frames(2)
+	assert_true(bag.is_open(), "Bấm hình túi đồ thì mở túi")
+	(hints.get_item(&"craft") as Button).pressed.emit()
+	await wait_process_frames(2)
+	assert_true(menu.is_open(), "Bấm hình búa thì mở chế tạo")
+	assert_false(bag.is_open())
