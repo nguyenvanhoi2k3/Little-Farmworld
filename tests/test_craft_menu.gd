@@ -159,7 +159,6 @@ func test_translation_keys_exist() -> void:
 		"CRAFT_MAKE_COUNT",
 		"CRAFT_MAKE_MAX",
 		"CRAFT_INGREDIENTS",
-		"CRAFT_FOOTER",
 		"STATION_CAMPFIRE",
 		"STATION_CAMPFIRE_NEED",
 	]

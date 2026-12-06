@@ -69,7 +69,6 @@ var _station_ok: Dictionary[StringName, bool] = {}
 @onready var _make_one: Button = %MakeOne
 @onready var _make_batch: Button = %MakeBatch
 @onready var _make_max: Button = %MakeMax
-@onready var _footer: Label = %Footer
 
 
 func _ready() -> void:
@@ -124,10 +123,6 @@ func open() -> void:
 	_open = true
 	Crafting.set_menu_open(true)
 	GameClock.pause()
-	_footer.text = tr("CRAFT_FOOTER").format({
-		"bag": InteractPrompt.action_key_text(&"inventory"),
-		"craft": InteractPrompt.action_key_text(&"craft"),
-	})
 	refresh()
 	visible = true
 	AudioManager.play_sfx(&"craft_menu_open")

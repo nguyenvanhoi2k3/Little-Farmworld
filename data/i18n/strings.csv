@@ -35,7 +35,6 @@ CATEGORY_SEED,Hạt giống,Seed
 CATEGORY_PLACEABLE,Đặt xuống được,Placeable
 CRAFT_TITLE,Chế tạo,Crafting
 CRAFT_CLOSE_TOOLTIP,Đóng,Close
-CRAFT_FOOTER,Bấm công thức để xem · {bag}: sang túi đồ · {craft} hoặc Esc: đóng,Click a recipe to see it · {bag}: switch to bag · {craft} or Esc: close
 CRAFT_TAB_BASIC,Cơ bản,Basic
 CRAFT_TAB_BUILDING,Xây dựng,Building
 CRAFT_TAB_COOKING,Nấu ăn,Cooking
