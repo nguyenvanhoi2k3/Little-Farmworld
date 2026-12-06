@@ -25,6 +25,21 @@ Bước hiện tại: Bước 1 – Ngày đầu trên bãi bồi. Việc đang 
 - Hoạt ảnh bằng transform, modulate, tween hoặc shader; tránh đổi texture lớn hay dựng lại cây node.
 - Thêm thứ chạy liên tục hoặc số lượng lớn thì tự rà lại theo các ý trên trước khi báo xong; nghi ngờ thì đo bằng Profiler/Monitors của Godot.
 
+## Đa ngôn ngữ và cài đặt (chuẩn bị cho sau này)
+- Game sẽ có cài đặt chọn ngôn ngữ. Chữ người chơi nhìn thấy không viết cứng tiếng Việt trong code, scene hay .tres:
+  dùng key dịch viết HOA (ITEM_WILD_BERRY_NAME, UI_BAG_TITLE), bảng dịch CSV trong data/i18n/ (cột keys, vi, en).
+- Script hiển thị chữ bằng tr("KEY"); Label/Button trong scene đặt text là key (Godot tự dịch).
+- Câu có số hoặc tên: một chuỗi mẫu trong bảng dịch, `tr("FOOD_RESTORE").format({"hunger": 8})`;
+  không ghép câu từ nhiều mảnh (thứ tự từ mỗi tiếng khác nhau). Số nhiều dùng tr_n.
+- ItemData và các Resource nội dung lưu key ở display_name/description; UI gọi tr() lúc hiển thị.
+- Bố cục chịu được chữ dài hơn 50%: không đặt chiều rộng sát chữ, dùng autowrap hoặc co giãn. Không vẽ chữ vào ảnh.
+- Font phải đủ dấu tiếng Việt; khi thêm ngôn ngữ khác thì thêm font dự phòng (fallback), không đổi code.
+- Tên phím hiện cho người chơi lấy từ InputMap (sẽ có đổi phím), không viết cứng "Tab", "E".
+- Test không so sánh với câu tiếng Việt hiển thị: so sánh key, hoặc đặt TranslationServer.set_locale("vi") trước.
+- Những gì sẽ thành cài đặt (ngôn ngữ, âm lượng từng loại, đổi phím, cỡ chữ, toàn màn hình, rung trên mobile)
+  đọc từ một chỗ chung (autoload Settings, lưu user://settings.cfg) khi tới lúc làm; trước đó để @export, không rải hằng số.
+- print/log debug và comment không cần dịch.
+
 ## Signal
 - Signal của một hệ thống khai báo ngay trong autoload của hệ thống đó; nơi khác nghe trực tiếp (vd. GameClock.time_ticked).
 - EventBus chỉ dành cho signal không thuộc riêng hệ thống nào.
