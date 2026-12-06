@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hotbar.tscn" id="3_hotbar"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="4_inventory"]
 [ext_resource type="PackedScene" path="res://scenes/ui/item_action_menu.tscn" id="5_action_menu"]
+[ext_resource type="Script" path="res://scripts/placeholder/stat_icon.gd" id="6_stat_icon"]
+[ext_resource type="Script" path="res://scenes/ui/stat_bar.gd" id="7_stat_bar"]
+[ext_resource type="Script" path="res://scenes/ui/sick_overlay.gd" id="8_sick"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 16.0
@@ -108,6 +111,81 @@ size_flags_vertical = 8
 theme_override_colors/font_color = Color(1, 0.7, 0.3, 1)
 theme_override_font_sizes/font_size = 16
 text = "x10"
+
+[node name="StatsPanel" type="PanelContainer" parent="."]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 324.0
+offset_bottom = 120.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_clock")
+
+[node name="Rows" type="VBoxContainer" parent="StatsPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HungerRow" type="HBoxContainer" parent="StatsPanel/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="HungerIcon" type="Control" parent="StatsPanel/Rows/HungerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_stat_icon")
+fill_color = Color(0.95, 0.55, 0.2, 1)
+
+[node name="HungerBar" type="Control" parent="StatsPanel/Rows/HungerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_stat_bar")
+fill_color = Color(0.95, 0.55, 0.2, 1)
+
+[node name="StaminaRow" type="HBoxContainer" parent="StatsPanel/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="StaminaIcon" type="Control" parent="StatsPanel/Rows/StaminaRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_stat_icon")
+kind = 1
+fill_color = Color(0.78, 0.9, 0.25, 1)
+
+[node name="StaminaBar" type="Control" parent="StatsPanel/Rows/StaminaRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_stat_bar")
+fill_color = Color(0.78, 0.9, 0.25, 1)
+
+[node name="SickOverlay" type="CanvasLayer" parent="."]
+layer = 5
+visible = false
+script = ExtResource("8_sick")
+
+[node name="Tint" type="ColorRect" parent="SickOverlay"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.38, 0.78, 0.3, 0.16)
 
 [node name="Hotbar" parent="." instance=ExtResource("3_hotbar")]
 

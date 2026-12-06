@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SurvivalBalance" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival_balance.gd" id="1_balance"]
+
+[resource]
+script = ExtResource("1_balance")
+hunger_decay_per_10_min = 1.0
+hungry_threshold = 25.0
+hungry_stamina_cap = 60.0
+starving_speed_multiplier = 0.7
+sick_stamina_loss = 20.0
+sick_duration_minutes = 60.0

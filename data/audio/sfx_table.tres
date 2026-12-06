@@ -11,6 +11,7 @@ sounds = Dictionary[StringName, AudioStream]({
 &"chop_palm": null,
 &"drop_item": null,
 &"eat_food": null,
+&"exhausted_breath": null,
 &"hotbar_select": null,
 &"pick_berry": null,
 &"pick_snail": null,
@@ -18,5 +19,7 @@ sounds = Dictionary[StringName, AudioStream]({
 &"pick_twig": null,
 &"pickup_item": null,
 &"resource_fall": null,
+&"sick": null,
+&"stomach_growl": null,
 &"swing_machete": null
 })

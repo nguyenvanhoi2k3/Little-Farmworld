@@ -8,6 +8,10 @@ const MARKERS: Dictionary = {
 }
 
 
+func before_each() -> void:
+	PlayerStats.reset()
+
+
 func _make_spawns() -> ResourceSpawns:
 	var root: Node2D = Node2D.new()
 	var objects: Node2D = Node2D.new()

@@ -28,6 +28,12 @@ extends CharacterBody2D
 @export_range(0.0, 0.05, 0.005) var breath_amount: float = 0.015
 ## Thời gian một nhịp thở (giây).
 @export_range(0.5, 6.0, 0.1) var breath_period: float = 2.6
+## Biên độ thở dốc khi kiệt sức (sâu hơn thở thường).
+@export_range(0.0, 0.15, 0.005) var tired_breath_amount: float = 0.05
+## Thời gian một nhịp thở dốc (giây, chậm hơn thở thường).
+@export_range(0.5, 6.0, 0.1) var tired_breath_period: float = 3.2
+## Tốc độ chuyển giữa thở thường và thở dốc. Càng lớn càng đổi gấp.
+@export var breath_blend_speed: float = 3.0
 ## Góc nghiêng tối đa khi đổi hướng đột ngột (độ).
 @export_range(0.0, 20.0, 0.5) var max_lean_degrees: float = 6.0
 ## Tốc độ nghiêng và trở về thẳng. Càng lớn càng nhanh.
@@ -95,6 +101,10 @@ var _body_base_position: Vector2 = Vector2.ZERO
 var _shake_left: float = 0.0
 var _shake_duration: float = 0.0
 var _shake_strength: float = 0.0
+var _speed_multiplier: float = 1.0
+var _tired: bool = false
+var _breath_amount_now: float = 0.0
+var _breath_period_now: float = 1.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _body: Node2D = $Visual/Body
@@ -137,6 +147,12 @@ func _ready() -> void:
 	EventBus.item_consumed.connect(play_eat_effect)
 	EventBus.screen_shake_requested.connect(start_screen_shake)
 	Inventory.item_dropped.connect(throw_dropped_item)
+	PlayerStats.stats_changed.connect(_on_stats_changed)
+	PlayerStats.exhausted.connect(_on_exhausted)
+	PlayerStats.got_sick.connect(_on_got_sick)
+	_breath_amount_now = breath_amount
+	_breath_period_now = breath_period
+	_on_stats_changed(PlayerStats.hunger, PlayerStats.stamina, PlayerStats.get_max_stamina())
 	_body_base_position = _body.position
 	_pointer.rotation = facing.angle()
 	_update_interact_zone()
@@ -158,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	velocity = compute_velocity(
 		velocity,
 		input_direction,
-		max_speed,
+		get_current_max_speed(),
 		acceleration,
 		friction,
 		delta
@@ -202,6 +218,16 @@ func _draw() -> void:
 	draw_line(_body.position, zone_center, Color(1.0, 0.85, 0.2, 0.9), 2.0, true)
 	draw_circle(zone_center, circle.radius, Color(1.0, 0.85, 0.2, 0.25), true, -1.0, true)
 	draw_arc(zone_center, circle.radius, 0.0, TAU, 32, Color(1.0, 0.85, 0.2, 0.9), 2.0, true)
+
+
+## Tốc độ tối đa lúc này: max_speed nhân hệ số của PlayerStats (chậm lại khi đói lả).
+func get_current_max_speed() -> float:
+	return max_speed * _speed_multiplier
+
+
+## Đang thở dốc vì kiệt sức (cho tới khi có lại thể lực).
+func is_tired() -> bool:
+	return _tired
 
 
 ## Vật gần nhất trong vùng tương tác (chỉ dò layer interact), hoặc null.
@@ -279,12 +305,29 @@ func _hit(target: ResourceNode, tool: ResourceNodeData.Tool) -> void:
 		return
 	if result == ResourceNode.HitResult.UNAVAILABLE:
 		return
+	if result == ResourceNode.HitResult.TOO_TIRED:
+		show_notice(tr("NOTICE_TOO_TIRED"))
+		PlayerStats.mark_exhausted()
+		return
 	_action_cooldown_left = action_cooldown
 	if tool == ResourceNodeData.Tool.HAND:
 		_play_pick()
 	else:
 		var direction: Vector2 = global_position.direction_to(target.global_position)
 		_play_slash(facing if direction.is_zero_approx() else direction)
+
+
+func _on_stats_changed(_hunger: float, _stamina: float, _max_stamina: float) -> void:
+	_speed_multiplier = PlayerStats.get_speed_multiplier()
+	_tired = PlayerStats.is_exhausted()
+
+
+func _on_exhausted() -> void:
+	_tired = true
+
+
+func _on_got_sick() -> void:
+	show_notice(tr("NOTICE_SICK"))
 
 
 func _notice_need_tool(tool: ResourceNodeData.Tool) -> void:
@@ -460,13 +503,20 @@ func _update_visual(delta: float) -> void:
 	var real_velocity: Vector2 = get_real_velocity()
 	var speed: float = real_velocity.length()
 	var speed_ratio: float = 0.0
-	if max_speed > 0.0:
-		speed_ratio = clampf(speed / max_speed, 0.0, 1.0)
+	var current_max_speed: float = get_current_max_speed()
+	if current_max_speed > 0.0:
+		speed_ratio = clampf(speed / current_max_speed, 0.0, 1.0)
+
+	var breath_blend: float = 1.0 - exp(-breath_blend_speed * delta)
+	var target_amount: float = tired_breath_amount if _tired else breath_amount
+	var target_period: float = tired_breath_period if _tired else breath_period
+	_breath_amount_now = lerpf(_breath_amount_now, target_amount, breath_blend)
+	_breath_period_now = maxf(lerpf(_breath_period_now, target_period, breath_blend), 0.1)
 
 	_step_phase = fposmod(_step_phase + speed / step_length * delta, 1.0)
-	_breath_phase = fposmod(_breath_phase + delta / breath_period, 1.0)
+	_breath_phase = fposmod(_breath_phase + delta / _breath_period_now, 1.0)
 	var walk_wave: float = sin(_step_phase * TAU) * walk_bob_amount
-	var breath_wave: float = sin(_breath_phase * TAU) * breath_amount
+	var breath_wave: float = sin(_breath_phase * TAU) * _breath_amount_now
 	var wave: float = lerpf(breath_wave, walk_wave, speed_ratio)
 	_visual.scale = Vector2(1.0 - wave * 0.5, 1.0 + wave)
 

@@ -15,6 +15,10 @@ const EXPECTED_TABLE: Dictionary = {
 }
 
 
+func before_each() -> void:
+	PlayerStats.reset()
+
+
 func _make_data(
 	tool: ResourceNodeData.Tool,
 	hits: int,

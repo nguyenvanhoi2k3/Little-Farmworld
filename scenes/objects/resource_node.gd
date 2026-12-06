@@ -8,6 +8,7 @@ enum HitResult {
 	HARVESTED,
 	WRONG_TOOL,
 	UNAVAILABLE,
+	TOO_TIRED,
 }
 
 ## Trạng thái (hits_left, harvested, days_since_harvest) vừa đổi.
@@ -140,15 +141,18 @@ func set_highlighted(enabled: bool) -> void:
 
 
 ## Đánh một lần bằng tool. from_position: vị trí người đánh (để văng đồ và đổ ngược phía).
-## Sai công cụ thì không trừ hits_left.
+## Sai công cụ hoặc không đủ thể lực (TOO_TIRED) thì không trừ hits_left, không tốn thể lực.
+## Thể lực được kiểm tra ngay tại đây, cùng chỗ phát stamina_spent, để không đường nào
+## đánh được mà bỏ qua bước kiểm tra.
 func try_hit(tool: ResourceNodeData.Tool, from_position: Vector2) -> HitResult:
 	if not is_interactable():
 		return HitResult.UNAVAILABLE
 	if tool != data.required_tool:
 		return HitResult.WRONG_TOOL
+	if not PlayerStats.can_spend(data.stamina_cost):
+		return HitResult.TOO_TIRED
 	hits_left = maxi(hits_left - 1, 0)
 	EventBus.stamina_spent.emit(data.stamina_cost)
-	print("Tốn %d thể lực (%s)" % [data.stamina_cost, data.display_name])
 	AudioManager.play_sfx(data.hit_sfx, global_position)
 	_play_hit_effect(from_position)
 	if hits_left > 0:
