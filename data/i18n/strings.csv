@@ -53,6 +53,8 @@ CRAFT_MISSING_ITEM,{name} ×{count},{name} ×{count}
 CRAFT_BAG_FULL,"Túi đầy, không còn chỗ cho thành phẩm","Bag is full, no room for the result"
 CRAFT_LOCKED,Chưa biết cách làm món này,You have not learned this recipe yet
 CRAFT_INVALID,Công thức lỗi,Broken recipe
-CRAFT_HINT,Có thể làm: {name} ({key}),Can craft: {name} ({key})
 STATION_CAMPFIRE,Bếp lửa,Campfire
 STATION_CAMPFIRE_NEED,Cần đứng cạnh bếp lửa đang cháy,Stand next to a burning campfire
+KEYHINT_INVENTORY,Túi đồ,Bag
+KEYHINT_CRAFT,Chế tạo,Crafting
+KEYHINT_SPRINT,Chạy nhanh (giữ),Sprint (hold)

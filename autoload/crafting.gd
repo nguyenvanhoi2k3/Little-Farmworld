@@ -6,15 +6,11 @@ extends Node
 ## get_station_id() -> StringName, is_station_active() -> bool.
 ## Trạm chỉ được quét khi cần kiểm tra (mở menu, bấm làm, túi đổi), không quét mỗi khung.
 ## Vị trí để dò trạm lấy từ "người làm" (Player tự đăng ký bằng set_crafter).
-##
-## Gợi ý: lần đầu đủ nguyên liệu cho công thức chưa từng làm thì phát recipe_hinted (mỗi công thức một lần).
 
 signal crafted(recipe: RecipeData, times: int)
 signal craft_failed(recipe: RecipeData, reason: FailReason)
 ## Menu chế tạo mở hoặc đóng. Khi mở, nhân vật không đi được.
 signal menu_toggled(is_open: bool)
-## Lần đầu đủ nguyên liệu cho một công thức chưa từng làm (Player hiện chữ gợi ý).
-signal recipe_hinted(recipe: RecipeData)
 
 enum FailReason {
 	NONE,
@@ -34,14 +30,8 @@ const KEY_QTY: String = "qty"
 
 var _crafter: Node2D
 var _menu_open: bool = false
-var _hint_queued: bool = false
 var _unlocked_ids: Dictionary[StringName, bool] = {}
-var _hinted_ids: Dictionary[StringName, bool] = {}
 var _crafted_ids: Dictionary[StringName, bool] = {}
-
-
-func _ready() -> void:
-	Inventory.inventory_changed.connect(_queue_hint_check)
 
 
 ## Node có vị trí dùng để dò trạm (Player). null = không có ai, mọi công thức cần trạm đều không làm được.
@@ -60,8 +50,6 @@ func set_menu_open(is_open: bool) -> void:
 		return
 	_menu_open = is_open
 	menu_toggled.emit(_menu_open)
-	if not _menu_open:
-		_queue_hint_check()
 
 
 func is_menu_open() -> bool:
@@ -130,7 +118,6 @@ func craft(recipe: RecipeData, times: int = 1) -> bool:
 		craft_failed.emit(recipe, reason)
 		return false
 	_crafted_ids[recipe.id] = true
-	_hinted_ids[recipe.id] = true
 	AudioManager.play_sfx(&"craft_item")
 	crafted.emit(recipe, times)
 	return true
@@ -203,39 +190,15 @@ func has_crafted(recipe_id: StringName) -> bool:
 	return _crafted_ids.has(recipe_id)
 
 
-func was_hinted(recipe_id: StringName) -> bool:
-	return _hinted_ids.has(recipe_id)
-
-
-## Gợi ý công thức đầu tiên (theo thứ tự RecipeDB) vừa đủ nguyên liệu mà chưa từng gợi ý hay làm.
-## Công thức cần trạm chỉ gợi ý khi đang đứng cạnh trạm. Mỗi lần gọi gợi ý tối đa một công thức.
-## Trả về công thức đã gợi ý, hoặc null.
-func check_hints() -> RecipeData:
-	_hint_queued = false
-	if _menu_open:
-		return null
-	for recipe: RecipeData in RecipeDB.all_recipes():
-		if _hinted_ids.has(recipe.id) or _crafted_ids.has(recipe.id) or not is_unlocked(recipe):
-			continue
-		if not has_ingredients(recipe) or not has_station_nearby(recipe.station):
-			continue
-		_hinted_ids[recipe.id] = true
-		recipe_hinted.emit(recipe)
-		return recipe
-	return null
-
-
-## Xóa trạng thái (gợi ý, đã làm, mở khóa). Dùng khi bắt đầu game mới và trong test.
+## Xóa trạng thái (đã làm, mở khóa). Dùng khi bắt đầu game mới và trong test.
 func reset() -> void:
 	_unlocked_ids.clear()
-	_hinted_ids.clear()
 	_crafted_ids.clear()
 
 
 func to_dict() -> Dictionary:
 	return {
 		"unlocked": _ids_to_strings(_unlocked_ids),
-		"hinted": _ids_to_strings(_hinted_ids),
 		"crafted": _ids_to_strings(_crafted_ids),
 	}
 
@@ -243,15 +206,7 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	reset()
 	_strings_to_ids(data.get("unlocked", []), _unlocked_ids)
-	_strings_to_ids(data.get("hinted", []), _hinted_ids)
 	_strings_to_ids(data.get("crafted", []), _crafted_ids)
-
-
-func _queue_hint_check() -> void:
-	if _hint_queued:
-		return
-	_hint_queued = true
-	check_hints.call_deferred()
 
 
 func _removals(recipe: RecipeData, times: int) -> Array[Dictionary]:

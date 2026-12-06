@@ -185,37 +185,17 @@ func test_locked_recipe_cannot_be_crafted() -> void:
 	assert_true(Crafting.can_craft(locked))
 
 
-func test_hint_once_per_recipe() -> void:
-	watch_signals(Crafting)
-	assert_null(Crafting.check_hints(), "Túi trống thì không gợi ý")
-	Inventory.add(TWIG, 4)
-	Inventory.add(STONE, 3)
-	assert_eq(Crafting.check_hints(), CAMPFIRE_RECIPE)
-	assert_signal_emitted_with_parameters(Crafting, "recipe_hinted", [CAMPFIRE_RECIPE])
-	assert_null(Crafting.check_hints(), "Mỗi công thức chỉ gợi ý một lần")
-	assert_true(Crafting.was_hinted(&"campfire"))
-
-
-func test_hint_skips_crafted_and_station_recipes() -> void:
-	Inventory.add(BAMBOO, 4)
+func test_save_and_load_state() -> void:
+	Inventory.add(BAMBOO, 2)
 	assert_true(Crafting.craft(ROPE_RECIPE))
-	Inventory.add(RAW_SNAIL, 1)
-	assert_null(Crafting.check_hints(), "Đã làm rồi thì không gợi ý; ốc nướng cần đứng cạnh bếp")
-	_add_station(Vector2(20.0, 0.0))
-	assert_eq(Crafting.check_hints(), SNAIL_RECIPE)
-
-
-func test_save_and_load_hints() -> void:
-	Inventory.add(TWIG, 4)
-	Inventory.add(STONE, 3)
-	Crafting.check_hints()
 	Crafting.unlock(&"secret")
 	var saved: Dictionary = Crafting.to_dict()
-	assert_has(saved["hinted"], "campfire")
+	assert_has(saved["crafted"], "bamboo_rope")
+	assert_has(saved["unlocked"], "secret")
 	Crafting.reset()
-	assert_false(Crafting.was_hinted(&"campfire"))
+	assert_false(Crafting.has_crafted(&"bamboo_rope"))
 	Crafting.from_dict(saved)
-	assert_true(Crafting.was_hinted(&"campfire"))
+	assert_true(Crafting.has_crafted(&"bamboo_rope"))
 	assert_eq(Crafting.to_dict(), saved)
 
 

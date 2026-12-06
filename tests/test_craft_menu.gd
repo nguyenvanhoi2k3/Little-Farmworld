@@ -160,9 +160,23 @@ func test_translation_keys_exist() -> void:
 		"CRAFT_MAKE_MAX",
 		"CRAFT_INGREDIENTS",
 		"CRAFT_FOOTER",
-		"CRAFT_HINT",
 		"STATION_CAMPFIRE",
 		"STATION_CAMPFIRE_NEED",
 	]
 	for key: String in keys:
+		assert_ne(tr(key), key, "Có key dịch %s" % key)
+
+
+func test_key_hints_read_keys_from_input_map() -> void:
+	var hints: KeyHints = add_child_autofree(
+		(load("res://scenes/ui/key_hints.tscn") as PackedScene).instantiate()
+	) as KeyHints
+	var entries: Array[String] = hints.get_entries()
+	assert_eq(entries.size(), 3)
+	assert_eq(entries[0], "%s|KEYHINT_INVENTORY" % InteractPrompt.action_key_text(&"inventory"))
+	assert_eq(entries[1], "%s|KEYHINT_CRAFT" % InteractPrompt.action_key_text(&"craft"))
+	assert_eq(entries[2], "%s|KEYHINT_SPRINT" % InteractPrompt.action_key_text(&"sprint"))
+	assert_eq(InteractPrompt.action_key_text(&"sprint"), "Shift", "Chạy nhanh bằng Shift")
+	for action: StringName in hints.actions:
+		var key: String = KeyHints.label_key(action)
 		assert_ne(tr(key), key, "Có key dịch %s" % key)

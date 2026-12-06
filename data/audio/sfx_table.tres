@@ -28,7 +28,6 @@ sounds = Dictionary[StringName, AudioStream]({
 &"pickup_item": null,
 &"place_structure": null,
 &"player_hurt": null,
-&"recipe_hint": null,
 &"resource_fall": null,
 &"select_recipe": null,
 &"sick": null,

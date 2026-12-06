@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scenes/ui/status_overlay.gd" id="8_overlay"]
 [ext_resource type="Script" path="res://scenes/ui/status_list.gd" id="9_status_list"]
 [ext_resource type="PackedScene" path="res://scenes/ui/craft_menu.tscn" id="10_craft"]
+[ext_resource type="PackedScene" path="res://scenes/ui/key_hints.tscn" id="11_key_hints"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 16.0
@@ -280,6 +281,8 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_hurt")
 expand_mode = 1
+
+[node name="KeyHints" parent="." instance=ExtResource("11_key_hints")]
 
 [node name="Hotbar" parent="." instance=ExtResource("3_hotbar")]
 
